@@ -11,6 +11,10 @@ on:
         description: 'Next development version (e.g. 1.0.1-SNAPSHOT). Defaults to the release patch + 1, with -SNAPSHOT.'
         required: false
         default: ''
+      redeployTag:
+        description: 'Recovery only: an existing tag (e.g. v1.0.1) whose deploy failed. Deploys that tag and changes nothing in Git; the other inputs are ignored.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -22,12 +26,15 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      REDEPLOY_TAG: ${{ github.event.inputs.redeployTag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          # The branch the workflow is dispatched from: main, or a maintenance branch such as 1.0.x
-          ref: ${{ github.ref_name }}
+          # The branch the workflow is dispatched from (main, or a maintenance branch such as
+          # 1.0.x), or the tag to redeploy.
+          ref: ${{ github.event.inputs.redeployTag || github.ref_name }}
           fetch-depth: 0
 
       - name: Setup Java and Maven
@@ -51,10 +58,21 @@ jobs:
         env:
           RELEASE_INPUT: ${{ github.event.inputs.releaseVersion }}
           NEXT_INPUT: ${{ github.event.inputs.nextVersion }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           CURRENT="$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)"
           echo "Current project version: $CURRENT"
+
+          if [ -n "$REDEPLOY_TAG" ]; then
+            # The checkout is the tag: its pom already carries the released version.
+            if [ "v${CURRENT}" != "$REDEPLOY_TAG" ]; then
+              echo "::error::Tag $REDEPLOY_TAG holds version $CURRENT"; exit 1
+            fi
+            echo "Redeploying $CURRENT from $REDEPLOY_TAG"
+            echo "release=$CURRENT" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
           RELEASE="$RELEASE_INPUT"
           if [ -z "$RELEASE" ]; then
@@ -78,6 +96,23 @@ jobs:
           if ! printf '%s' "$NEXT" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT$'; then
             echo "::error::Invalid next version: '$NEXT' (expected e.g. 1.0.1-SNAPSHOT)"; exit 1
           fi
+          # The next version has to come after the release, or the branch would go backwards.
+          LOWEST="$(printf '%s\n%s\n' "$RELEASE" "${NEXT%-SNAPSHOT}" | sort -V | head -n1)"
+          if [ "$LOWEST" != "$RELEASE" ] || [ "$RELEASE" = "${NEXT%-SNAPSHOT}" ]; then
+            echo "::error::Next version $NEXT does not come after $RELEASE"; exit 1
+          fi
+
+          # A maintenance branch such as 1.0.x only releases, and develops, its own line.
+          if [[ "$BRANCH" =~ ^([0-9]+)\.([0-9]+)\.x$ ]]; then
+            LINE="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}."
+            for version in "$RELEASE" "$NEXT"; do
+              if [[ "$version" != "$LINE"* ]]; then
+                echo "::error::Branch $BRANCH cannot move to $version"; exit 1
+              fi
+            done
+          elif [ "$BRANCH" != "main" ]; then
+            echo "::error::Releases are cut from main or from an N.M.x branch, not from $BRANCH"; exit 1
+          fi
 
           echo "Releasing $RELEASE, next development version $NEXT"
           echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
@@ -86,25 +121,17 @@ jobs:
       - name: Check the release can be cut
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
-          BRANCH: ${{ github.ref_name }}
           NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           set -euo pipefail
-          # A tag that already exists means this version was released, or half released, before.
-          if git rev-parse -q --verify "refs/tags/v${RELEASE}" >/dev/null \
-             || git ls-remote --exit-code --tags origin "refs/tags/v${RELEASE}" >/dev/null; then
-            echo "::error::Tag v${RELEASE} already exists"; exit 1
-          fi
-          # A maintenance branch such as 1.0.x only releases its own line.
-          if [[ "$BRANCH" =~ ^([0-9]+)\.([0-9]+)\.x$ ]]; then
-            LINE="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}."
-            if [[ "$RELEASE" != "$LINE"* ]]; then
-              echo "::error::Branch $BRANCH cannot release $RELEASE"; exit 1
-            fi
-          elif [ "$BRANCH" != "main" ]; then
-            echo "::error::Releases are cut from main or from an N.M.x branch, not from $BRANCH"; exit 1
+          # A tag that already exists means this version was released, or half released, before;
+          # a failed deploy is resumed with redeployTag instead.
+          if [ -z "$REDEPLOY_TAG" ] && { git rev-parse -q --verify "refs/tags/v${RELEASE}" >/dev/null \
+             || git ls-remote --exit-code --tags origin "refs/tags/v${RELEASE}" >/dev/null; }; then
+            echo "::error::Tag v${RELEASE} already exists; to resume a failed deploy, run again with redeployTag=v${RELEASE}"
+            exit 1
           fi
           for secret in NEXUS_USERNAME NEXUS_PASSWORD GPG_PASSPHRASE; do
             if [ -z "${!secret}" ]; then
@@ -113,6 +140,7 @@ jobs:
           done
 
       - name: Set release version
+        if: env.REDEPLOY_TAG == ''
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
         run: ./mvnw -q versions:set -DnewVersion="$RELEASE" -DgenerateBackupPoms=false
@@ -121,9 +149,10 @@ jobs:
         run: ./mvnw --no-transfer-progress clean verify
 
       # The release commit and its tag are pushed together, and before anything is published:
-      # Maven Central never holds a version that has no tag, and a failed deploy leaves a tag that
-      # can be re-deployed from or deleted.
+      # Maven Central never holds a version that has no tag, and a failed deploy leaves a tag to
+      # redeploy from (redeployTag).
       - name: Commit, tag and push the release
+        if: env.REDEPLOY_TAG == ''
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
         run: |
@@ -140,6 +169,7 @@ jobs:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
       - name: Prepare and push the next development iteration
+        if: env.REDEPLOY_TAG == ''
         env:
           NEXT: ${{ steps.versions.outputs.next }}
         run: |
@@ -152,4 +182,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ steps.versions.outputs.release }}
-        run: gh release create "v${RELEASE}" --title "v${RELEASE}" --generate-notes --verify-tag
+        run: |
+          set -euo pipefail
+          # A redeploy may follow a run that already got this far.
+          if gh release view "v${RELEASE}" >/dev/null 2>&1; then
+            echo "GitHub release v${RELEASE} already exists"
+          else
+            gh release create "v${RELEASE}" --title "v${RELEASE}" --generate-notes --verify-tag
+          fi

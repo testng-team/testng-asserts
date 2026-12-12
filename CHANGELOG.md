@@ -28,8 +28,12 @@ Same classes as 1.0.0, byte for byte; only the jar manifest changes.
   cut from an `N.M.x` branch. Before publishing, it checks that the tag does not exist yet, that the
   version belongs to the branch's line and that the publishing secrets are there. It pushes the
   release commit and its tag atomically before deploying, so Maven Central never holds an untagged
-  version.
-- The build checks the packaged jar in `verify`: its OSGi headers, and, on 1.0.x, that its classes
+  version. The next version must come after the release and, on `N.M.x`, stay on that line. A
+  failed deploy is resumed with the new `redeployTag` input, which deploys an existing tag and
+  changes nothing in Git.
+- On 1.0.x the build requires JDK 11 and stops upfront on any other.
+- CI also runs on pushes to the `*.x` maintenance branches.
+- The build checks the packaged jar in `verify`: its OSGi headers and its Bundle-Version, and, on 1.0.x, that its classes
   are those of 1.0.0. CI runs `verify` instead of `test`.
 - The test dependency on TestNG is pinned to 7.12.0 instead of the open range `[7.10.2,)`.
 

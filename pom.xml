@@ -128,6 +128,10 @@
                     <version>3.9.0</version>
                 </plugin>
                 <plugin>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>3.6.2</version>
+                </plugin>
+                <plugin>
                     <artifactId>maven-install-plugin</artifactId>
                     <version>3.1.4</version>
                 </plugin>
@@ -138,6 +142,31 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <!--
+              1.0.x promises the classes of 1.0.0 byte for byte (ClassesUnchangedSince100IT), and
+              javac output differs between JDK releases: build on JDK 11, as 1.0.0 was, and fail
+              upfront rather than with a class diff after packaging. A toolchain would free the JDK
+              running Maven, at the cost of a toolchains.xml on every machine that builds this.
+            -->
+            <plugin>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>build-on-jdk-11</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[11,12)</version>
+                                    <message>The 1.0.x line is built on JDK 11, which built 1.0.0: its classes must stay byte-identical. Set JAVA_HOME to a JDK 11.</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!--
               OSGi metadata. TestNG 7.12.0 exported org.testng and org.testng.asserts from its own
               bundle; since the assertions moved here, org.testng (and org.testng.internal) are split
@@ -219,6 +248,7 @@ Export-Package: \
                     <systemPropertyVariables>
                         <bundle.jar>${project.build.directory}/${project.build.finalName}.jar</bundle.jar>
                         <baseline.jar>${project.build.directory}/baseline/testng-asserts-baseline.jar</baseline.jar>
+                        <project.version>${project.version}</project.version>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

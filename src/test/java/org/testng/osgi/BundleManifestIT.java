@@ -3,6 +3,7 @@ package org.testng.osgi;
 import aQute.bnd.header.Attrs;
 import aQute.bnd.header.OSGiHeader;
 import aQute.bnd.header.Parameters;
+import aQute.bnd.version.Version;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -45,6 +46,26 @@ public class BundleManifestIT {
     Assert.assertEquals(attributes.getValue("Bundle-ManifestVersion"), "2");
     Parameters name = OSGiHeader.parseHeader(attributes.getValue("Bundle-SymbolicName"));
     Assert.assertEquals(name.keyList(), List.of("org.testng.asserts"));
+  }
+
+  /**
+   * The TestNG bundle requires {@code bundle-version="[1.0.1,2)"}: the version has to be the
+   * project's, and on the 1.0 line at least 1.0.1, the first with these headers.
+   */
+  @Test
+  public void bundleVersionIsTheProjectVersion() {
+    String projectVersion = System.getProperty("project.version");
+    Assert.assertNotNull(projectVersion, "project.version is not set; run through failsafe");
+    Version bundleVersion = Version.parseVersion(attributes.getValue("Bundle-Version"));
+    Version expected = Version.parseVersion(projectVersion.replace("-SNAPSHOT", ""));
+    Assert.assertEquals(bundleVersion.getWithoutQualifier(), expected);
+    Assert.assertTrue(
+        bundleVersion.compareTo(new Version(1, 0, 1)) >= 0
+            && bundleVersion.compareTo(new Version(2, 0, 0)) < 0,
+        "outside the range the TestNG bundle requires: " + bundleVersion);
+    if (!projectVersion.endsWith("-SNAPSHOT")) {
+      Assert.assertEquals(bundleVersion.toString(), projectVersion, "a release has no qualifier");
+    }
   }
 
   @Test
