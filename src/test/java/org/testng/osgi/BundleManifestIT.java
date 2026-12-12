@@ -49,8 +49,8 @@ public class BundleManifestIT {
   }
 
   /**
-   * The TestNG bundle requires {@code bundle-version="[1.0.1,2)"}: the version has to be the
-   * project's, and on the 1.0 line at least 1.0.1, the first with these headers.
+   * The version has to be the project's, and at least 1.0.1, the first with these headers. No upper
+   * bound: which versions it accepts is for the TestNG bundle's {@code Require-Bundle} to say.
    */
   @Test
   public void bundleVersionIsTheProjectVersion() {
@@ -60,9 +60,8 @@ public class BundleManifestIT {
     Version expected = Version.parseVersion(projectVersion.replace("-SNAPSHOT", ""));
     Assert.assertEquals(bundleVersion.getWithoutQualifier(), expected);
     Assert.assertTrue(
-        bundleVersion.compareTo(new Version(1, 0, 1)) >= 0
-            && bundleVersion.compareTo(new Version(2, 0, 0)) < 0,
-        "outside the range the TestNG bundle requires: " + bundleVersion);
+        bundleVersion.compareTo(new Version(1, 0, 1)) >= 0,
+        "older than 1.0.1, the first version with these headers: " + bundleVersion);
     if (!projectVersion.endsWith("-SNAPSHOT")) {
       Assert.assertEquals(bundleVersion.toString(), projectVersion, "a release has no qualifier");
     }
