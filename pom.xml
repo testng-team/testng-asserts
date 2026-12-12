@@ -5,7 +5,7 @@
 
     <groupId>org.testng</groupId>
     <artifactId>testng-asserts</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.1-SNAPSHOT</version>
 
     <name>testng-asserts</name>
     <description>Standalone assertion library for TestNG (org.testng.Assert, SoftAssert, ...)</description>
@@ -120,6 +120,55 @@
                 </plugin>
             </plugins>
         </pluginManagement>
+        <plugins>
+            <!--
+              OSGi metadata. TestNG 7.12.0 exported org.testng and org.testng.asserts from its own
+              bundle; since the assertions moved here, org.testng (and org.testng.internal) are split
+              between this bundle and the TestNG one. The partial exports carry a mandatory "split"
+              attribute so that a plain Import-Package of org.testng never wires to this half: the
+              TestNG bundle aggregates both halves (Require-Bundle with visibility:=reexport), which is
+              the split-package pattern of the OSGi Core specification. Fully owned packages are
+              exported normally. See testng-team/testng#3643.
+            -->
+            <plugin>
+                <groupId>biz.aQute.bnd</groupId>
+                <artifactId>bnd-maven-plugin</artifactId>
+                <version>6.4.0</version>
+                <executions>
+                    <execution>
+                        <id>osgi-manifest</id>
+                        <goals>
+                            <goal>bnd-process</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <bnd><![CDATA[
+Bundle-SymbolicName: org.testng.asserts
+Bundle-Name: TestNG Assertions
+Bundle-License: Apache-2.0
+-exportversion: ${versionmask;===;${Bundle-Version}}
+Export-Package: \
+  org.testng;split=asserts;mandatory:=split;-noimport:=true;version="${-exportversion}",\
+  org.testng.internal;split=asserts;mandatory:=split;-noimport:=true;version="${-exportversion}",\
+  org.testng.asserts;-noimport:=true;version="${-exportversion}",\
+  org.testng.internal.junit;-noimport:=true;version="${-exportversion}"
+-noextraheaders: true
+-noimportjava: true
+-removeheaders: Bundle-Developers,Bundle-SCM
+-reproducible: true
+]]></bnd>
+                </configuration>
+            </plugin>
+            <plugin>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestFile>${project.build.outputDirectory}/META-INF/MANIFEST.MF</manifestFile>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
 
     <profiles>

@@ -26,7 +26,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: main
+          # The branch the workflow is dispatched from: main, or a maintenance branch such as 1.0.x
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - name: Setup Java and Maven
@@ -118,7 +119,7 @@ jobs:
           RELEASE: ${{ steps.versions.outputs.release }}
         run: |
           set -euo pipefail
-          git push origin main
+          git push origin "HEAD:${GITHUB_REF_NAME}"
           git push origin "v${RELEASE}"
 
       - name: Create GitHub release
