@@ -39,8 +39,11 @@ the automated OpenRewrite recipe.
 ## Building
 
 ```bash
-./mvnw clean test
+./mvnw clean verify
 ```
+
+On the `1.0.x` maintenance branch, the build requires JDK 11: it checks that the classes are those
+of 1.0.0, byte for byte.
 
 ## Releasing
 
@@ -64,10 +67,19 @@ The `release.yml` workflow performs a release on demand. From the GitHub
 * `nextVersion` — the next development version (e.g. `1.0.1-SNAPSHOT`). Defaults to
   the release patch + 1 with `-SNAPSHOT`.
 
-The workflow then sets the release version, builds and verifies, deploys the release
-to Maven Central (staged and auto-published), commits and pushes the `vX.Y.Z` tag,
-creates a matching GitHub Release with auto-generated notes, and finally bumps the
-version back to the next `-SNAPSHOT` on `main`.
+The workflow then sets the release version, builds and verifies, commits and pushes the
+`vX.Y.Z` tag, deploys the release to Maven Central (staged and auto-published), bumps the
+branch to the next `-SNAPSHOT` and creates a matching GitHub Release with auto-generated notes.
+
+It runs from `main` or from a maintenance branch named `N.M.x`, which only releases and
+develops versions of its own `N.M` line, and the next version has to come after the release.
+The release commit and its `vX.Y.Z` tag are pushed together before the deploy, so Maven Central
+never holds a version without a tag.
+
+If the deploy fails after that push, do not delete the tag: run the workflow again with
+`redeployTag` set to that tag (e.g. `v1.0.1`). It checks the tag out, builds it, deploys it and
+creates the GitHub Release if it is missing, and changes nothing in Git. The next development
+version is then set by hand. Delete the tag only to give up on that version.
 
 Remember to move the relevant entries from the `[Unreleased]` section of
 [`CHANGELOG.md`](CHANGELOG.md) into a new version section before releasing.
