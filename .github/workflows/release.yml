@@ -11,8 +11,8 @@ on:
         description: 'Next development version (e.g. 1.0.1-SNAPSHOT). Defaults to the release patch + 1, with -SNAPSHOT.'
         required: false
         default: ''
-      redeployTag:
-        description: 'Recovery only: an existing tag (e.g. v1.0.1) whose deploy failed. Deploys that tag and changes nothing in Git; the other inputs are ignored.'
+      resumeTag:
+        description: 'Recovery only: the tag (e.g. v1.0.1) of a release that stopped after its push. Does only what is missing: the deploy, the next development version, the GitHub release. releaseVersion is ignored.'
         required: false
         default: ''
 
@@ -27,23 +27,23 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      REDEPLOY_TAG: ${{ github.event.inputs.redeployTag }}
+      RESUME_TAG: ${{ github.event.inputs.resumeTag }}
     steps:
-      - name: Validate redeployTag
-        if: env.REDEPLOY_TAG != ''
+      - name: Validate resumeTag
+        if: env.RESUME_TAG != ''
         run: |
-          # Only a release tag can be redeployed: vMAJOR.MINOR.PATCH, never a SNAPSHOT.
-          if ! printf '%s' "$REDEPLOY_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::redeployTag must be a release tag such as v1.0.1, not '$REDEPLOY_TAG'"; exit 1
+          # Only a release tag can be resumed: vMAJOR.MINOR.PATCH, never a SNAPSHOT.
+          if ! printf '%s' "$RESUME_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::resumeTag must be a release tag such as v1.0.1, not '$RESUME_TAG'"; exit 1
           fi
 
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           # The branch the workflow is dispatched from (main, or a maintenance branch such as
-          # 1.0.x), or the tag to redeploy. Both fully qualified: with a bare name, checkout
+          # 1.0.x), or the tag to resume. Both fully qualified: with a bare name, checkout
           # prefers a branch over a tag of the same name.
-          ref: ${{ github.event.inputs.redeployTag != '' && format('refs/tags/{0}', github.event.inputs.redeployTag) || github.ref }}
+          ref: ${{ github.event.inputs.resumeTag != '' && format('refs/tags/{0}', github.event.inputs.resumeTag) || github.ref }}
           fetch-depth: 0
 
       - name: Setup Java and Maven
@@ -73,19 +73,17 @@ jobs:
           CURRENT="$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)"
           echo "Current project version: $CURRENT"
 
-          if [ -n "$REDEPLOY_TAG" ]; then
+          if [ -n "$RESUME_TAG" ]; then
             # The checkout is the tag: its pom already carries the released version.
-            if [ "v${CURRENT}" != "$REDEPLOY_TAG" ]; then
-              echo "::error::Tag $REDEPLOY_TAG holds version $CURRENT"; exit 1
+            if [ "v${CURRENT}" != "$RESUME_TAG" ]; then
+              echo "::error::Tag $RESUME_TAG holds version $CURRENT"; exit 1
             fi
-            echo "Redeploying $CURRENT from $REDEPLOY_TAG"
-            echo "release=$CURRENT" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          RELEASE="$RELEASE_INPUT"
-          if [ -z "$RELEASE" ]; then
-            RELEASE="${CURRENT%-SNAPSHOT}"
+            RELEASE="$CURRENT"
+          else
+            RELEASE="$RELEASE_INPUT"
+            if [ -z "$RELEASE" ]; then
+              RELEASE="${CURRENT%-SNAPSHOT}"
+            fi
           fi
 
           NEXT="$NEXT_INPUT"
@@ -136,10 +134,10 @@ jobs:
         run: |
           set -euo pipefail
           # A tag that already exists means this version was released, or half released, before;
-          # a failed deploy is resumed with redeployTag instead.
-          if [ -z "$REDEPLOY_TAG" ] && { git rev-parse -q --verify "refs/tags/v${RELEASE}" >/dev/null \
+          # such a release is finished with resumeTag instead.
+          if [ -z "$RESUME_TAG" ] && { git rev-parse -q --verify "refs/tags/v${RELEASE}" >/dev/null \
              || git ls-remote --exit-code --tags origin "refs/tags/v${RELEASE}" >/dev/null; }; then
-            echo "::error::Tag v${RELEASE} already exists; to resume a failed deploy, run again with redeployTag=v${RELEASE}"
+            echo "::error::Tag v${RELEASE} already exists; to finish that release, run again with resumeTag=v${RELEASE}"
             exit 1
           fi
           for secret in NEXUS_USERNAME NEXUS_PASSWORD GPG_PASSPHRASE; do
@@ -148,20 +146,39 @@ jobs:
             fi
           done
 
+      # A resumed release deploys only if Maven Central does not hold the version yet: the run
+      # that stopped may have published it, and Central never accepts a version twice. Central
+      # serves a version on repo1 some time after it is published: wait for that before resuming
+      # a run whose deploy step succeeded or timed out, or the deploy is tried again and rejected.
+      - name: Check whether Maven Central already holds the release
+        id: central
+        env:
+          RELEASE: ${{ steps.versions.outputs.release }}
+        run: |
+          set -euo pipefail
+          PUBLISHED=false
+          POM="https://repo1.maven.org/maven2/org/testng/testng-asserts/${RELEASE}/testng-asserts-${RELEASE}.pom"
+          if [ -n "$RESUME_TAG" ] && curl -fsI -o /dev/null "$POM"; then
+            PUBLISHED=true
+          fi
+          echo "Maven Central holds ${RELEASE}: $PUBLISHED"
+          echo "published=$PUBLISHED" >> "$GITHUB_OUTPUT"
+
       - name: Set release version
-        if: env.REDEPLOY_TAG == ''
+        if: env.RESUME_TAG == ''
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
         run: ./mvnw -q versions:set -DnewVersion="$RELEASE" -DgenerateBackupPoms=false
 
       - name: Build and verify
+        if: steps.central.outputs.published != 'true'
         run: ./mvnw --no-transfer-progress clean verify
 
       # The release commit and its tag are pushed together, and before anything is published:
-      # Maven Central never holds a version that has no tag, and a failed deploy leaves a tag to
-      # redeploy from (redeployTag).
+      # Maven Central never holds a version that has no tag, and a run that stops later leaves a
+      # tag to resume from (resumeTag).
       - name: Commit, tag and push the release
-        if: env.REDEPLOY_TAG == ''
+        if: env.RESUME_TAG == ''
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
         run: |
@@ -171,18 +188,31 @@ jobs:
           git push --atomic origin "HEAD:${GITHUB_REF_NAME}" "v${RELEASE}"
 
       - name: Deploy release to Maven Central
+        if: steps.central.outputs.published != 'true'
         run: ./mvnw --no-transfer-progress deploy -Pdeploy
         env:
           NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
+      # From the branch as it is on the remote, so that a resumed release, checked out from its
+      # tag, moves the branch on only if the run that stopped did not.
       - name: Prepare and push the next development iteration
-        if: env.REDEPLOY_TAG == ''
         env:
+          RELEASE: ${{ steps.versions.outputs.release }}
           NEXT: ${{ steps.versions.outputs.next }}
         run: |
           set -euo pipefail
+          git fetch origin "refs/heads/${GITHUB_REF_NAME}"
+          git checkout -B "${GITHUB_REF_NAME}" FETCH_HEAD
+          if ! git merge-base --is-ancestor "v${RELEASE}" HEAD; then
+            echo "::error::Branch ${GITHUB_REF_NAME} does not contain v${RELEASE}"; exit 1
+          fi
+          ON_BRANCH="$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)"
+          if [ "$ON_BRANCH" != "$RELEASE" ]; then
+            echo "Branch ${GITHUB_REF_NAME} has already moved on to ${ON_BRANCH}"
+            exit 0
+          fi
           ./mvnw -q versions:set -DnewVersion="$NEXT" -DgenerateBackupPoms=false
           git commit -am "chore: prepare next development iteration ${NEXT}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
@@ -193,7 +223,7 @@ jobs:
           RELEASE: ${{ steps.versions.outputs.release }}
         run: |
           set -euo pipefail
-          # A redeploy may follow a run that already got this far.
+          # A resumed release may follow a run that already got this far.
           if gh release view "v${RELEASE}" >/dev/null 2>&1; then
             echo "GitHub release v${RELEASE} already exists"
           else

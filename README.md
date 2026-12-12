@@ -76,10 +76,18 @@ develops versions of its own `N.M` line, and the next version has to come after 
 The release commit and its `vX.Y.Z` tag are pushed together before the deploy, so Maven Central
 never holds a version without a tag.
 
-If the deploy fails after that push, do not delete the tag: run the workflow again with
-`redeployTag` set to that tag (e.g. `v1.0.1`). It checks the tag out, builds it, deploys it and
-creates the GitHub Release if it is missing, and changes nothing in Git. The next development
-version is then set by hand. Delete the tag only to give up on that version.
+If the run stops after that push, do not delete the tag: run the workflow again, from the same
+branch, with `resumeTag` set to that tag (e.g. `v1.0.1`). It does only what is missing:
+
+* the deploy, if Maven Central does not serve the version yet. Central serves a published version
+  on repo1 some time after publication: if the deploy step of the stopped run succeeded or timed
+  out, wait until `https://repo1.maven.org/maven2/org/testng/testng-asserts/<version>/` exists
+  before resuming, or the deploy is tried again and rejected;
+* the next development version, if the branch still holds the release version (`nextVersion`
+  applies as usual);
+* the GitHub Release, if it is missing.
+
+Delete the tag only to give up on that version.
 
 Remember to move the relevant entries from the `[Unreleased]` section of
 [`CHANGELOG.md`](CHANGELOG.md) into a new version section before releasing.

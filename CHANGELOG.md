@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The build, CI and release workflow changes of 1.0.1 (packaged-jar checks in `verify`, TestNG
-  pinned to 7.12.0 in test scope, release checks, atomic push and `redeployTag`). The JDK 11
+  pinned to 7.12.0 in test scope, release checks and atomic push). The `redeployTag` input of 1.0.1 becomes `resumeTag`, which also finishes a release that stopped after its deploy: it deploys only if Maven Central does not hold the version, moves the branch to the next version only if it has not moved, and creates the GitHub Release only if it is missing ([#53](https://github.com/testng-team/testng-asserts/issues/53)). The JDK 11
   requirement and the byte comparison with 1.0.0 stay on 1.0.x.
 - `Assert.assertEquals(String, String, String)` now delegates to AssertJ, producing a readable
   character-level diff on mismatch. The failure message format changes accordingly
