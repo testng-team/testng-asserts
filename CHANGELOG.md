@@ -25,7 +25,13 @@ Same classes as 1.0.0, byte for byte; only the jar manifest changes.
 ### Changed
 
 - The release workflow releases the branch it is dispatched from, so a maintenance release can be
-  cut from a branch other than `main`.
+  cut from an `N.M.x` branch. Before publishing, it checks that the tag does not exist yet, that the
+  version belongs to the branch's line and that the publishing secrets are there. It pushes the
+  release commit and its tag atomically before deploying, so Maven Central never holds an untagged
+  version.
+- The build checks the packaged jar in `verify`: its OSGi headers, and, on 1.0.x, that its classes
+  are those of 1.0.0. CI runs `verify` instead of `test`.
+- The test dependency on TestNG is pinned to 7.12.0 instead of the open range `[7.10.2,)`.
 
 ## [1.0.0]
 
