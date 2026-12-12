@@ -5,7 +5,7 @@
 
     <groupId>org.testng</groupId>
     <artifactId>testng-asserts</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2-SNAPSHOT</version>
 
     <name>testng-asserts</name>
     <description>Standalone assertion library for TestNG (org.testng.Assert, SoftAssert, ...)</description>
