@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - '*.x'
     paths-ignore:
       - '**.md'
   pull_request:
@@ -26,4 +27,4 @@ jobs:
           cache: maven
 
       - name: 'Build and test'
-        run: ./mvnw clean test
+        run: ./mvnw clean verify

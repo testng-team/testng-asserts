@@ -5,7 +5,7 @@
 
     <groupId>org.testng</groupId>
     <artifactId>testng-asserts</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.1-SNAPSHOT</version>
 
     <name>testng-asserts</name>
     <description>Standalone assertion library for TestNG (org.testng.Assert, SoftAssert, ...)</description>
@@ -76,7 +76,16 @@
         <dependency>
             <groupId>org.testng</groupId>
             <artifactId>testng</artifactId>
-            <version>[7.10.2,)</version>
+            <!-- Pinned on this maintenance branch: a range would let a new TestNG release change the
+                 build without any change here, and TestNG 7.13.0 depends on this artifact. -->
+            <version>7.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- Parses the OSGi headers in BundleManifestIT -->
+            <groupId>biz.aQute.bnd</groupId>
+            <artifactId>biz.aQute.bndlib</artifactId>
+            <version>6.4.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -111,6 +120,18 @@
                     <version>3.5.0</version>
                 </plugin>
                 <plugin>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <version>3.5.6</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.9.0</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>3.6.2</version>
+                </plugin>
+                <plugin>
                     <artifactId>maven-install-plugin</artifactId>
                     <version>3.1.4</version>
                 </plugin>
@@ -120,6 +141,126 @@
                 </plugin>
             </plugins>
         </pluginManagement>
+        <plugins>
+            <!--
+              1.0.x promises the classes of 1.0.0 byte for byte (ClassesUnchangedSince100IT), and
+              javac output differs between JDK releases: build on JDK 11, as 1.0.0 was, and fail
+              upfront rather than with a class diff after packaging. A toolchain would free the JDK
+              running Maven, at the cost of a toolchains.xml on every machine that builds this.
+            -->
+            <plugin>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>build-on-jdk-11</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[11,12)</version>
+                                    <message>The 1.0.x line is built on JDK 11, which built 1.0.0: its classes must stay byte-identical. Set JAVA_HOME to a JDK 11.</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
+              OSGi metadata. TestNG 7.12.0 exported org.testng and org.testng.asserts from its own
+              bundle; since the assertions moved here, org.testng (and org.testng.internal) are split
+              between this bundle and the TestNG one. The partial exports carry a mandatory "split"
+              attribute so that a plain Import-Package of org.testng never wires to this half: the
+              TestNG bundle aggregates both halves (Require-Bundle with visibility:=reexport), which is
+              the split-package pattern of the OSGi Core specification. Fully owned packages are
+              exported normally. See testng-team/testng#3643.
+            -->
+            <plugin>
+                <groupId>biz.aQute.bnd</groupId>
+                <artifactId>bnd-maven-plugin</artifactId>
+                <version>6.4.0</version>
+                <executions>
+                    <execution>
+                        <id>osgi-manifest</id>
+                        <goals>
+                            <goal>bnd-process</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <bnd><![CDATA[
+Bundle-SymbolicName: org.testng.asserts
+Bundle-Name: TestNG Assertions
+Bundle-License: Apache-2.0
+-exportversion: ${versionmask;===;${Bundle-Version}}
+Export-Package: \
+  org.testng;split=asserts;mandatory:=split;-noimport:=true;version="${-exportversion}",\
+  org.testng.internal;split=asserts;mandatory:=split;-noimport:=true;version="${-exportversion}",\
+  org.testng.asserts;-noimport:=true;version="${-exportversion}",\
+  org.testng.internal.junit;-noimport:=true;version="${-exportversion}"
+-noextraheaders: true
+-noimportjava: true
+-removeheaders: Bundle-Developers,Bundle-SCM
+-reproducible: true
+]]></bnd>
+                </configuration>
+            </plugin>
+            <!--
+              The packaged jar is what ships, so its checks run after `package`, in `verify`:
+              BundleManifestIT reads the manifest out of the jar, and ClassesUnchangedSince100IT
+              compares its classes with the published 1.0.0 (this branch changes the manifest only).
+            -->
+            <plugin>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>baseline-1.0.0</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>org.testng</groupId>
+                                    <artifactId>testng-asserts</artifactId>
+                                    <version>1.0.0</version>
+                                    <destFileName>testng-asserts-baseline.jar</destFileName>
+                                </artifactItem>
+                            </artifactItems>
+                            <outputDirectory>${project.build.directory}/baseline</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <systemPropertyVariables>
+                        <bundle.jar>${project.build.directory}/${project.build.finalName}.jar</bundle.jar>
+                        <baseline.jar>${project.build.directory}/baseline/testng-asserts-baseline.jar</baseline.jar>
+                        <project.version>${project.version}</project.version>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestFile>${project.build.outputDirectory}/META-INF/MANIFEST.MF</manifestFile>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
 
     <profiles>
