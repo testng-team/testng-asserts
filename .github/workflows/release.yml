@@ -93,7 +93,12 @@ jobs:
             MINOR="${REST%%.*}"
             PATCH="${REST#*.}"
             PATCH="${PATCH%%[-+]*}"
-            NEXT="${MAJOR}.${MINOR}.$((PATCH + 1))-SNAPSHOT"
+            if [ "$BRANCH" = "main" ]; then
+              # main develops the next minor; patches of a release come from an N.M.x branch.
+              NEXT="${MAJOR}.$((MINOR + 1)).0-SNAPSHOT"
+            else
+              NEXT="${MAJOR}.${MINOR}.$((PATCH + 1))-SNAPSHOT"
+            fi
           fi
 
           # Strict validation: release must be a plain semver, next must be a -SNAPSHOT semver.
@@ -102,6 +107,14 @@ jobs:
           fi
           if ! printf '%s' "$NEXT" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT$'; then
             echo "::error::Invalid next version: '$NEXT' (expected e.g. 1.0.1-SNAPSHOT)"; exit 1
+          fi
+          # A release cannot go below the version the branch is developing: from main, 1.0.2 would
+          # publish main's code under a version of the 1.0 line.
+          if [ -z "$RESUME_TAG" ]; then
+            BASE="${CURRENT%-SNAPSHOT}"
+            if [ "$(printf '%s\n%s\n' "$BASE" "$RELEASE" | sort -V | head -n1)" != "$BASE" ]; then
+              echo "::error::Release $RELEASE is below $BASE, the version $BRANCH develops"; exit 1
+            fi
           fi
           # The next version has to come after the release, or the branch would go backwards.
           LOWEST="$(printf '%s\n%s\n' "$RELEASE" "${NEXT%-SNAPSHOT}" | sort -V | head -n1)"
@@ -131,6 +144,7 @@ jobs:
           NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           # A tag that already exists means this version was released, or half released, before;
@@ -140,7 +154,7 @@ jobs:
             echo "::error::Tag v${RELEASE} already exists; to finish that release, run again with resumeTag=v${RELEASE}"
             exit 1
           fi
-          for secret in NEXUS_USERNAME NEXUS_PASSWORD GPG_PASSPHRASE; do
+          for secret in NEXUS_USERNAME NEXUS_PASSWORD GPG_PASSPHRASE GPG_PRIVATE_KEY; do
             if [ -z "${!secret}" ]; then
               echo "::error::Secret $secret is not available to this run"; exit 1
             fi
@@ -170,9 +184,13 @@ jobs:
           RELEASE: ${{ steps.versions.outputs.release }}
         run: ./mvnw -q versions:set -DnewVersion="$RELEASE" -DgenerateBackupPoms=false
 
-      - name: Build and verify
+      # With the deploy profile, so that what only the deploy builds (javadoc, sources, the
+      # signatures) fails here, before the push, and not after it on a tag that cannot be deployed.
+      - name: Build, sign and verify
         if: steps.central.outputs.published != 'true'
-        run: ./mvnw --no-transfer-progress clean verify
+        run: ./mvnw --no-transfer-progress clean verify -Pdeploy
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
       # The release commit and its tag are pushed together, and before anything is published:
       # Maven Central never holds a version that has no tag, and a run that stops later leaves a
@@ -195,6 +213,44 @@ jobs:
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
+      # Before the next development version, so that a failure there does not leave the release
+      # without its GitHub release.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ steps.versions.outputs.release }}
+        run: |
+          set -euo pipefail
+          TAG="v${RELEASE}"
+          # Latest only for the highest version: a patch of an older line, or a resumed old tag,
+          # must not take the badge. The notes start at the version before this one.
+          TAGS="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V)"
+          LATEST=false
+          if [ "$(printf '%s\n' "$TAGS" | tail -n1)" = "$TAG" ]; then
+            LATEST=true
+          fi
+          PREVIOUS="$(printf '%s\n' "$TAGS" | grep -B1 -x "$TAG" | grep -vx "$TAG" || true)"
+          # A resumed release may follow a run that already got this far. Only a published release
+          # counts: a draft for the tag, saved ahead with notes, is published instead.
+          if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" >/dev/null 2>&1; then
+            echo "GitHub release ${TAG} is already published"
+            exit 0
+          fi
+          DRAFT="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq "[.[] | select(.draft and .tag_name == \"${TAG}\")][0].id // empty")"
+          if [ -n "$DRAFT" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${DRAFT}" \
+              -F draft=false -f make_latest="$LATEST" >/dev/null
+            echo "Published the draft release for ${TAG}"
+            exit 0
+          fi
+          NOTES=()
+          if [ -n "$PREVIOUS" ]; then
+            NOTES=(--notes-start-tag "$PREVIOUS")
+          fi
+          gh release create "$TAG" --title "$TAG" --generate-notes "${NOTES[@]}" \
+            --latest="$LATEST" --verify-tag
+
       # From the branch as it is on the remote, so that a resumed release, checked out from its
       # tag, moves the branch on only if the run that stopped did not.
       - name: Prepare and push the next development iteration
@@ -216,16 +272,3 @@ jobs:
           ./mvnw -q versions:set -DnewVersion="$NEXT" -DgenerateBackupPoms=false
           git commit -am "chore: prepare next development iteration ${NEXT}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
-
-      - name: Create GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE: ${{ steps.versions.outputs.release }}
-        run: |
-          set -euo pipefail
-          # A resumed release may follow a run that already got this far.
-          if gh release view "v${RELEASE}" >/dev/null 2>&1; then
-            echo "GitHub release v${RELEASE} already exists"
-          else
-            gh release create "v${RELEASE}" --title "v${RELEASE}" --generate-notes --verify-tag
-          fi

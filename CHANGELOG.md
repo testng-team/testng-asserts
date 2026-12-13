@@ -21,8 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The build, CI and release workflow changes of 1.0.1 (packaged-jar checks in `verify`, TestNG
-  pinned to 7.12.0 in test scope, release checks and atomic push). The `redeployTag` input of 1.0.1 becomes `resumeTag`, which also finishes a release that stopped after its deploy: it deploys only if Maven Central does not hold the version, moves the branch to the next version only if it has not moved, and creates the GitHub Release only if it is missing ([#53](https://github.com/testng-team/testng-asserts/issues/53)). The JDK 11
-  requirement and the byte comparison with 1.0.0 stay on 1.0.x.
+  pinned to 7.12.0 in test scope, release checks and atomic push). The JDK 11 requirement and the
+  byte comparison with 1.0.0 stay on 1.0.x.
+- Release workflow: the `redeployTag` input of 1.0.1 becomes `resumeTag`, which finishes a release
+  that stopped after its push. It deploys only if Maven Central does not serve the version, creates
+  the GitHub Release only if none is published, and moves the branch to the next version only if it
+  has not moved ([#53](https://github.com/testng-team/testng-asserts/issues/53)). Before the push,
+  the workflow now also checks the signing key, builds with the deploy profile (javadoc, sources,
+  signatures), and refuses a release below the version the branch develops. The GitHub Release is
+  created before the branch moves on, is marked as latest only for the highest version, publishes
+  a draft saved for the tag, and starts its notes at the previous version. On `main`, the next
+  version defaults to the next minor version.
+- The README documents how a bundle built with bnd has to order testng and testng-asserts on its
+  build path.
 - `Assert.assertEquals(String, String, String)` now delegates to AssertJ, producing a readable
   character-level diff on mismatch. The failure message format changes accordingly
   ([#18](https://github.com/testng-team/testng-asserts/issues/18)).

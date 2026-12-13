@@ -27,6 +27,21 @@ scope** only (to run the assertion tests via the TestNG runner).
 </dependency>
 ```
 
+## OSGi
+
+The jar is the OSGi bundle `org.testng.asserts`. The TestNG bundle requires it with
+`visibility:=reexport`, so a bundle that imports `org.testng` or requires `org.testng` sees the
+assertions and the rest of TestNG together, as it did with TestNG 7.12.0. `org.testng` and
+`org.testng.internal` are split between the two bundles. This bundle exports its halves under the
+mandatory attribute `split=asserts`, which only a bundle that uses the assertions without TestNG
+asks for.
+
+If you build your bundle with bnd (bnd-maven-plugin, bnd Gradle plugins), put `org.testng:testng`
+before `org.testng:testng-asserts` on the build path, or leave testng-asserts to come
+transitively. bnd copies the attributes of the first jar that exports a package into the import.
+With testng-asserts first, it writes `Import-Package: org.testng;split=asserts`, which wires only to
+this bundle, and `org.testng.ITestResult` is then missing at runtime.
+
 ## Migration
 
 If you previously relied on `org.testng.Assert` / `org.testng.asserts.*` coming transitively from
@@ -64,15 +79,18 @@ The `release.yml` workflow performs a release on demand. From the GitHub
 
 * `releaseVersion` — the version to release (e.g. `1.0.0`). Defaults to the current
   version without `-SNAPSHOT`.
-* `nextVersion` — the next development version (e.g. `1.0.1-SNAPSHOT`). Defaults to
-  the release patch + 1 with `-SNAPSHOT`.
+* `nextVersion` — the next development version (e.g. `1.2.0-SNAPSHOT`). Defaults to the next
+  minor version on `main`, and to the next patch version on an `N.M.x` branch.
 
-The workflow then sets the release version, builds and verifies, commits and pushes the
-`vX.Y.Z` tag, deploys the release to Maven Central (staged and auto-published), bumps the
-branch to the next `-SNAPSHOT` and creates a matching GitHub Release with auto-generated notes.
+The workflow then sets the release version, builds, signs and verifies with the deploy profile,
+commits and pushes the `vX.Y.Z` tag, deploys the release to Maven Central (staged and
+auto-published), creates a matching GitHub Release with auto-generated notes, and bumps the branch
+to the next `-SNAPSHOT`. The GitHub Release is marked as the latest only if its version is the
+highest released one.
 
 It runs from `main` or from a maintenance branch named `N.M.x`, which only releases and
-develops versions of its own `N.M` line, and the next version has to come after the release.
+develops versions of its own `N.M` line. The release cannot be below the version the branch
+develops, and the next version has to come after the release.
 The release commit and its `vX.Y.Z` tag are pushed together before the deploy, so Maven Central
 never holds a version without a tag.
 
@@ -88,6 +106,10 @@ branch, with `resumeTag` set to that tag (e.g. `v1.0.1`). It does only what is m
 * the GitHub Release, if it is missing.
 
 Delete the tag only to give up on that version.
+
+The workflow pushes to the branch with the `GITHUB_TOKEN`. On a branch protected by a ruleset that
+requires pull requests, such as `main` today, that push is refused unless GitHub Actions is in the
+ruleset's bypass list. The refusal comes before anything is published.
 
 Remember to move the relevant entries from the `[Unreleased]` section of
 [`CHANGELOG.md`](CHANGELOG.md) into a new version section before releasing.

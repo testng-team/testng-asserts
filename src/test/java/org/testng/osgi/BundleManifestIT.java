@@ -77,6 +77,19 @@ public class BundleManifestIT {
         });
   }
 
+  /** Each export carries the bundle's version, so an importer can ask for a range of them. */
+  @Test
+  public void exportsCarryTheBundleVersion() {
+    Version bundleVersion = Version.parseVersion(attributes.getValue("Bundle-Version"));
+    Parameters exports = OSGiHeader.parseHeader(attributes.getValue("Export-Package"));
+    for (String pkg : exports.keyList()) {
+      String version = exports.get(pkg).get("version");
+      Assert.assertNotNull(version, pkg + " is exported without a version");
+      Assert.assertEquals(
+          Version.parseVersion(version), bundleVersion.getWithoutQualifier(), pkg + " version");
+    }
+  }
+
   @Test
   public void splitPackagesAreExportedWithAMandatoryAttribute() {
     Parameters exports = OSGiHeader.parseHeader(attributes.getValue("Export-Package"));
