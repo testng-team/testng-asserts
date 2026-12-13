@@ -31,7 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   signatures), and refuses a release below the version the branch develops. The GitHub Release is
   created before the branch moves on, is marked as latest only for the highest version, publishes
   a draft saved for the tag, and starts its notes at the previous version. On `main`, the next
-  version defaults to the next minor version.
+  version defaults to the next minor version. The workflow pushes through the deploy key in `RELEASE_DEPLOY_KEY`, which the
+  ruleset of `main` lets bypass its pull request rule.
 - The README documents how a bundle built with bnd has to order testng and testng-asserts on its
   build path.
 - `Assert.assertEquals(String, String, String)` now delegates to AssertJ, producing a readable

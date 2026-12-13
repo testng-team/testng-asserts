@@ -107,9 +107,10 @@ branch, with `resumeTag` set to that tag (e.g. `v1.0.1`). It does only what is m
 
 Delete the tag only to give up on that version.
 
-The workflow pushes to the branch with the `GITHUB_TOKEN`. On a branch protected by a ruleset that
-requires pull requests, such as `main` today, that push is refused unless GitHub Actions is in the
-ruleset's bypass list. The refusal comes before anything is published.
+The workflow pushes to the branch, and the tag, through the deploy key stored in the
+`RELEASE_DEPLOY_KEY` secret. The ruleset of `main` requires pull requests and lets only deploy keys
+bypass that rule; a push with the `GITHUB_TOKEN` would be refused. As a push by deploy key starts
+workflows, the bump to the next `-SNAPSHOT` also publishes that snapshot.
 
 Remember to move the relevant entries from the `[Unreleased]` section of
 [`CHANGELOG.md`](CHANGELOG.md) into a new version section before releasing.
@@ -122,3 +123,5 @@ The following repository (or organization) secrets must be configured:
   (Account → Generate User Token). These are **not** the legacy OSSRH credentials.
 * `GPG_PRIVATE_KEY` — the ASCII-armored GPG private key used to sign artifacts.
 * `GPG_PASSPHRASE` — the passphrase for that key.
+* `RELEASE_DEPLOY_KEY` — the private half of a deploy key with write access, listed in the
+  bypass list of the `main` ruleset. The release workflow pushes with it.

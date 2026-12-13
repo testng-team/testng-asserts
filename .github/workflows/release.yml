@@ -45,6 +45,9 @@ jobs:
           # prefers a branch over a tag of the same name.
           ref: ${{ github.event.inputs.resumeTag != '' && format('refs/tags/{0}', github.event.inputs.resumeTag) || github.ref }}
           fetch-depth: 0
+          # Pushes go through this deploy key, which the ruleset of the default branch lets
+          # bypass its pull request rule: a push with the GITHUB_TOKEN would be refused there.
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Setup Java and Maven
         uses: actions/setup-java@v6
@@ -145,6 +148,7 @@ jobs:
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
         run: |
           set -euo pipefail
           # A tag that already exists means this version was released, or half released, before;
@@ -154,7 +158,7 @@ jobs:
             echo "::error::Tag v${RELEASE} already exists; to finish that release, run again with resumeTag=v${RELEASE}"
             exit 1
           fi
-          for secret in NEXUS_USERNAME NEXUS_PASSWORD GPG_PASSPHRASE GPG_PRIVATE_KEY; do
+          for secret in NEXUS_USERNAME NEXUS_PASSWORD GPG_PASSPHRASE GPG_PRIVATE_KEY RELEASE_DEPLOY_KEY; do
             if [ -z "${!secret}" ]; then
               echo "::error::Secret $secret is not available to this run"; exit 1
             fi
