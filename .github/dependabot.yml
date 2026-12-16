@@ -25,7 +25,3 @@ updates:
       # bnd 7 needs Java 17, and this project builds on JDK 11.
       - dependency-name: "biz.aQute.bnd:*"
         update-types: ["version-update:semver-major"]
-      # Maven 3.10 (Resolver 2) gets HTTP 401 from the Central snapshot repository with the same
-      # credentials that Maven 3.9 publishes with: stay on 3.9 until that is understood.
-      - dependency-name: "org.apache.maven:apache-maven"
-        versions: [">= 3.10.0"]
