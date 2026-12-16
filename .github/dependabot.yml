@@ -21,3 +21,7 @@ updates:
         patterns:
           - "org.apache.maven.plugins:*"
           - "org.sonatype.central:*"
+    ignore:
+      # bnd 7 needs Java 17, and this project builds on JDK 11.
+      - dependency-name: "biz.aQute.bnd:*"
+        update-types: ["version-update:semver-major"]
