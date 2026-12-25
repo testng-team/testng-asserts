@@ -30,7 +30,16 @@ scope** only (to run the assertion tests via the TestNG runner).
 ## OSGi and the module path
 
 The jar is the OSGi bundle `org.testng.asserts` and the automatic module `org.testng.asserts`. It
-shares no package with `testng.jar`, so both jars work together on the module path.
+shares no package with `testng.jar` 8.0, so both jars work together on the module path. A module needs
+`requires org.testng.asserts`.
+
+Use only the package `org.testng.asserts`. The two other packages are internal, but stay accessible:
+
+- `org.testng.internal.junit` has `ArrayAsserts`, the superclass of the public class `AssertJUnit`.
+  Calls such as `AssertJUnit.assertArrayEquals` need it. `ArrayComparisonFailure`, which these
+  assertions throw, is there too.
+- `org.testng.asserts.internal` has `EclipseInterface`, the texts that the Eclipse plug-in reads in
+  the failure messages.
 
 ## Migration
 
@@ -51,6 +60,19 @@ To keep the old names with TestNG 8.0, stay on testng-asserts 1.0.1 and run the 
 path. A library compiled against `org.testng.Assert` needs 1.0.1 too. A project with a
 `module-info.java` that requires `org.testng` needs 2.0.
 
+Do not mix code for 1.x and code for 2.0 in one build. Both versions have the same Maven
+coordinates, so a build gets only one of them, and the other code fails with
+`NoClassDefFoundError`:
+
+| Version in the build | Code compiled against | Missing class               |
+| -------------------- | --------------------- | --------------------------- |
+| 2.0                  | 1.x                   | `org.testng.Assert`         |
+| 1.x                  | 2.0                   | `org.testng.asserts.Assert` |
+
+A dependency can bring the other version without a warning. Check it with
+`mvn dependency:tree -Dincludes=org.testng:testng-asserts`, and set the version in your own build.
+`SoftAssert` and `Assertion` have the same name in both versions.
+
 If you plan to move to AssertJ, run the OpenRewrite recipe of the
 [migration guide](docs/MIGRATING_ASSERTIONS.md) first, while your code still imports
 `org.testng.Assert`: the recipe looks for that name.
@@ -68,6 +90,13 @@ the automated OpenRewrite recipe.
 
 ```bash
 ./mvnw clean verify
+```
+
+With JDK 21 or higher, the profile `testng8` also builds `src/it/named-module`, a project with a
+`module-info.java` that uses this jar and a snapshot of TestNG 8.0:
+
+```bash
+./mvnw -Ptestng8 clean verify
 ```
 
 On the `1.0.x` maintenance branch, the build requires JDK 11: it checks that the classes are those

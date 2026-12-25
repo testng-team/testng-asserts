@@ -28,3 +28,20 @@ jobs:
 
       - name: 'Build and test'
         run: ./mvnw clean verify
+
+  named-module:
+    name: 'Named module with TestNG 8'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v7
+
+      - name: 'Set up Java'
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: 'temurin'
+          cache: maven
+
+      - name: 'Build and test a consumer project'
+        run: ./mvnw -Ptestng8 -DskipTests clean verify
