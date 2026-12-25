@@ -28,8 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `org.testng.FileAssert` is now `org.testng.asserts.FileAssert`.
   - `org.testng.internal.EclipseInterface` is now `org.testng.asserts.internal.EclipseInterface`.
 
-  This jar keeps no class under the old names. Code compiled against 1.x needs them from another
-  jar. The constructor of `FileAssert` is now protected, as in `Assert`, so a class can extend it.
+  Neither this jar nor `testng.jar` 8.0 keeps a class under the old names. Code that needs them,
+  such as a library compiled against 1.x, can stay on 1.0.1 and run on the class path.
 - The build, CI and release workflow changes of 1.0.1 (packaged-jar checks in `verify`, TestNG
   pinned to 7.12.0 in test scope, release checks and atomic push). The JDK 11 requirement and the
   byte comparison with 1.0.0 stay on 1.0.x.

@@ -45,8 +45,11 @@ Version 2.0 is made for TestNG 8.0. These classes have a new package:
 | `org.testng.FileAssert`                | `org.testng.asserts.FileAssert`                |
 | `org.testng.internal.EclipseInterface` | `org.testng.asserts.internal.EclipseInterface` |
 
-Change the imports. This jar has no class under the first three old names. TestNG 8.0 is planned to
-keep them, deprecated, until TestNG 9.0.
+Change the imports. Neither this jar nor `testng.jar` 8.0 has a class under the old names.
+
+To keep the old names with TestNG 8.0, stay on testng-asserts 1.0.1 and run the tests on the class
+path. A library compiled against `org.testng.Assert` needs 1.0.1 too. A project with a
+`module-info.java` that requires `org.testng` needs 2.0.
 
 If you plan to move to AssertJ, run the OpenRewrite recipe of the
 [migration guide](docs/MIGRATING_ASSERTIONS.md) first, while your code still imports

@@ -15,7 +15,7 @@ import java.util.Optional;
 public class FileAssert {
 
   /** Protect this constructor since it is a static only class. */
-  protected FileAssert() {
+  private FileAssert() {
     // Hide this constructor.
   }
 
