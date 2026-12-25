@@ -13,6 +13,9 @@ This is part of a longer plan:
 `org.testng.Assert` now lives in the standalone `org.testng:testng-asserts` artifact, separate from
 the main `org.testng:testng` jar. Migrating now keeps your test suite working across that transition.
 
+Since testng-asserts 2.0, the class is `org.testng.asserts.Assert`. The OpenRewrite recipe below looks
+for the name `org.testng.Assert`, so run it before you change your imports.
+
 ## What replaces `org.testng.Assert`?
 
 [AssertJ](https://assertj.github.io/doc/). Its fluent API covers everything `org.testng.Assert`

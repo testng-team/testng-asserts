@@ -1,6 +1,6 @@
 # TestNG Asserts
 
-This repository houses the standalone TestNG assertion library: `org.testng.Assert`,
+This repository houses the standalone TestNG assertion library: `org.testng.asserts.Assert`,
 `org.testng.asserts.SoftAssert` and the related assertion classes.
 
 These classes were historically bundled inside the main `org.testng:testng` artifact. They now
@@ -11,7 +11,7 @@ evolve and be released independently.
 
 * JDK 11 (or higher)
 
-`org.testng.Assert` delegates the behaviour-identical assertions (`assertNull`/`assertNotNull`/
+`org.testng.asserts.Assert` delegates the behaviour-identical assertions (`assertNull`/`assertNotNull`/
 `assertSame`/`assertNotSame`, `assertThrows`) to [AssertJ](https://assertj.github.io/doc/), so
 `assertj-core` is the only runtime dependency (brought transitively). TestNG is required at **test
 scope** only (to run the assertion tests via the TestNG runner).
@@ -22,27 +22,37 @@ scope** only (to run the assertion tests via the TestNG runner).
 <dependency>
     <groupId>org.testng</groupId>
     <artifactId>testng-asserts</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
     <scope>test</scope>
 </dependency>
 ```
 
-## OSGi
+## OSGi and the module path
 
-The jar is the OSGi bundle `org.testng.asserts`. The TestNG bundle requires it with
-`visibility:=reexport`, so a bundle that imports `org.testng` or requires `org.testng` sees the
-assertions and the rest of TestNG together, as it did with TestNG 7.12.0. `org.testng` and
-`org.testng.internal` are split between the two bundles. This bundle exports its halves under the
-mandatory attribute `split=asserts`, which only a bundle that uses the assertions without TestNG
-asks for.
-
-If you build your bundle with bnd (bnd-maven-plugin, bnd Gradle plugins), put `org.testng:testng`
-before `org.testng:testng-asserts` on the build path, or leave testng-asserts to come
-transitively. bnd copies the attributes of the first jar that exports a package into the import.
-With testng-asserts first, it writes `Import-Package: org.testng;split=asserts`, which wires only to
-this bundle, and `org.testng.ITestResult` is then missing at runtime.
+The jar is the OSGi bundle `org.testng.asserts` and the automatic module `org.testng.asserts`. It
+shares no package with `testng.jar`, so both jars work together on the module path.
 
 ## Migration
+
+### From 1.x to 2.0
+
+Version 2.0 is made for TestNG 8.0. These classes have a new package:
+
+| 1.x                                    | 2.0                                            |
+| -------------------------------------- | ---------------------------------------------- |
+| `org.testng.Assert`                    | `org.testng.asserts.Assert`                    |
+| `org.testng.AssertJUnit`               | `org.testng.asserts.AssertJUnit`               |
+| `org.testng.FileAssert`                | `org.testng.asserts.FileAssert`                |
+| `org.testng.internal.EclipseInterface` | `org.testng.asserts.internal.EclipseInterface` |
+
+Change the imports. This jar has no class under the first three old names. TestNG 8.0 is planned to
+keep them, deprecated, until TestNG 9.0.
+
+If you plan to move to AssertJ, run the OpenRewrite recipe of the
+[migration guide](docs/MIGRATING_ASSERTIONS.md) first, while your code still imports
+`org.testng.Assert`: the recipe looks for that name.
+
+### From the testng jar
 
 If you previously relied on `org.testng.Assert` / `org.testng.asserts.*` coming transitively from
 `org.testng:testng`, add `org.testng:testng-asserts` explicitly.

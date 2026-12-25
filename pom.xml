@@ -5,10 +5,10 @@
 
     <groupId>org.testng</groupId>
     <artifactId>testng-asserts</artifactId>
-    <version>1.1.0-SNAPSHOT</version>
+    <version>2.0.0-SNAPSHOT</version>
 
     <name>testng-asserts</name>
-    <description>Standalone assertion library for TestNG (org.testng.Assert, SoftAssert, ...)</description>
+    <description>Standalone assertion library for TestNG (org.testng.asserts.Assert, SoftAssert, ...)</description>
     <url>https://testng.org/testng-asserts</url>
 
     <properties>
@@ -63,7 +63,7 @@
 
     <dependencies>
         <!--
-          AssertJ is the main runtime dependency: org.testng.Assert delegates the
+          AssertJ is the main runtime dependency: org.testng.asserts.Assert delegates the
           behaviour-identical assertions (assertNull/NotNull/Same/NotSame, assertThrows) to it,
           and org.testng.asserts.SoftAssert is backed by AssertJ's SoftAssertions.
           opentest4j is required at runtime so AssertJ aggregates soft-assertion failures as an
@@ -144,13 +144,10 @@
         </pluginManagement>
         <plugins>
             <!--
-              OSGi metadata. TestNG 7.12.0 exported org.testng and org.testng.asserts from its own
-              bundle; since the assertions moved here, org.testng (and org.testng.internal) are split
-              between this bundle and the TestNG one. The partial exports carry a mandatory "split"
-              attribute so that a plain Import-Package of org.testng never wires to this half: the
-              TestNG bundle aggregates both halves (Require-Bundle with visibility:=reexport), which is
-              the split-package pattern of the OSGi Core specification. Fully owned packages are
-              exported normally. See testng-team/testng#3643.
+              OSGi metadata. The TestNG bundle finds this bundle by its symbolic name. No package here is
+              shared with the TestNG bundle, so every export is a plain one. Automatic-Module-Name is
+              safe for the same reason: Java does not let two modules share a package.
+              See testng-team/testng#3643 and testng-team/testng#3456.
             -->
             <plugin>
                 <groupId>biz.aQute.bnd</groupId>
@@ -169,11 +166,11 @@
 Bundle-SymbolicName: org.testng.asserts
 Bundle-Name: TestNG Assertions
 Bundle-License: Apache-2.0
+Automatic-Module-Name: org.testng.asserts
 -exportversion: ${versionmask;===;${Bundle-Version}}
 Export-Package: \
-  org.testng;split=asserts;mandatory:=split;-noimport:=true;version="${-exportversion}",\
-  org.testng.internal;split=asserts;mandatory:=split;-noimport:=true;version="${-exportversion}",\
   org.testng.asserts;-noimport:=true;version="${-exportversion}",\
+  org.testng.asserts.internal;-noimport:=true;version="${-exportversion}",\
   org.testng.internal.junit;-noimport:=true;version="${-exportversion}"
 -noextraheaders: true
 -noimportjava: true

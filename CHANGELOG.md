@@ -9,10 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- OSGi metadata, carried over from 1.0.1: the bundle `org.testng.asserts`, with the halves of
-  `org.testng` and `org.testng.internal` exported under the mandatory attribute `split=asserts`
-  ([testng#3643](https://github.com/testng-team/testng/issues/3643)). See 1.0.1 below. Unlike
-  1.0.1, the bundle also imports `org.opentest4j`, which `SoftAssert` now needs.
+- OSGi metadata: the jar is the bundle `org.testng.asserts`, as in 1.0.1. Unlike 1.0.1, the bundle
+  also imports `org.opentest4j`, which `SoftAssert` now needs, and no export carries the attribute
+  `split=asserts`: the bundle shares no package with the TestNG bundle.
+- `Automatic-Module-Name: org.testng.asserts`. A `module-info.java` that named the module
+  `testng.asserts`, from the file name, has to change it.
 - `Assert.assertNotEquals(float[], float[], delta)` and
   `Assert.assertNotEquals(double[], double[], delta)` overloads (with and without a message),
   the missing counterparts of the existing `assertEquals(...delta)` array assertions
@@ -20,6 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the classes that shared a package with `testng.jar` move, so that both jars work on
+  the module path ([testng#3456](https://github.com/testng-team/testng/issues/3456)):
+  - `org.testng.Assert` is now `org.testng.asserts.Assert`.
+  - `org.testng.AssertJUnit` is now `org.testng.asserts.AssertJUnit`.
+  - `org.testng.FileAssert` is now `org.testng.asserts.FileAssert`.
+  - `org.testng.internal.EclipseInterface` is now `org.testng.asserts.internal.EclipseInterface`.
+
+  This jar keeps no class under the old names. Code compiled against 1.x needs them from another
+  jar. The constructor of `FileAssert` is now protected, as in `Assert`, so a class can extend it.
 - The build, CI and release workflow changes of 1.0.1 (packaged-jar checks in `verify`, TestNG
   pinned to 7.12.0 in test scope, release checks and atomic push). The JDK 11 requirement and the
   byte comparison with 1.0.0 stay on 1.0.x.
@@ -33,8 +43,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a draft saved for the tag, and starts its notes at the previous version. On `main`, the next
   version defaults to the next minor version. The workflow pushes through the deploy key in `RELEASE_DEPLOY_KEY`, which the
   ruleset of `main` lets bypass its pull request rule.
-- The README documents how a bundle built with bnd has to order testng and testng-asserts on its
-  build path.
 - `Assert.assertEquals(String, String, String)` now delegates to AssertJ, producing a readable
   character-level diff on mismatch. The failure message format changes accordingly
   ([#18](https://github.com/testng-team/testng-asserts/issues/18)).

@@ -1,6 +1,6 @@
 package org.testng.internal.junit;
 
-import org.testng.AssertJUnit;
+import org.testng.asserts.AssertJUnit;
 
 @SuppressWarnings("removal")
 public class InexactComparisonCriteria extends ComparisonCriteria {

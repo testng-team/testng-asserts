@@ -1,4 +1,4 @@
-package org.testng;
+package org.testng.asserts;
 
 import java.io.File;
 import java.io.IOException;
@@ -15,7 +15,7 @@ import java.util.Optional;
 public class FileAssert {
 
   /** Protect this constructor since it is a static only class. */
-  private FileAssert() {
+  protected FileAssert() {
     // Hide this constructor.
   }
 

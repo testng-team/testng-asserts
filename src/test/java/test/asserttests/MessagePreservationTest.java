@@ -1,12 +1,12 @@
 package test.asserttests;
 
-import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertNotNull;
-import static org.testng.Assert.assertTrue;
-import static org.testng.Assert.fail;
+import static org.testng.asserts.Assert.assertEquals;
+import static org.testng.asserts.Assert.assertNotNull;
+import static org.testng.asserts.Assert.assertTrue;
+import static org.testng.asserts.Assert.fail;
 
-import org.testng.Assert;
 import org.testng.annotations.Test;
+import org.testng.asserts.Assert;
 import org.testng.asserts.SoftAssert;
 
 /**

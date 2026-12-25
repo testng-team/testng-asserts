@@ -1,4 +1,4 @@
-package org.testng.internal;
+package org.testng.asserts.internal;
 
 /**
  * Symbols in this class are used by the Eclipse plug-in, do not modify them without updating the

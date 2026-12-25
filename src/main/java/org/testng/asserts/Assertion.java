@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** An assert class with various hooks allowing its behavior to be modified by subclasses. */
-@SuppressWarnings("deprecation") // delegates to the deprecated org.testng.Assert
+@SuppressWarnings("deprecation") // delegates to the deprecated Assert
 public class Assertion implements IAssertLifecycle {
   protected void doAssert(IAssert<?> assertCommand) {
     onBeforeAssert(assertCommand);
@@ -84,7 +84,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Boolean>(condition, Boolean.TRUE, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertTrue(condition, message);
+            Assert.assertTrue(condition, message);
           }
         });
   }
@@ -94,7 +94,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Boolean>(condition, Boolean.TRUE) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertTrue(condition);
+            Assert.assertTrue(condition);
           }
         });
   }
@@ -104,7 +104,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Boolean>(condition, Boolean.FALSE, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertFalse(condition, message);
+            Assert.assertFalse(condition, message);
           }
         });
   }
@@ -114,7 +114,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Boolean>(condition, Boolean.FALSE) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertFalse(condition);
+            Assert.assertFalse(condition);
           }
         });
   }
@@ -124,7 +124,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.fail(message, realCause);
+            Assert.fail(message, realCause);
           }
         });
   }
@@ -134,7 +134,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.fail(message);
+            Assert.fail(message);
           }
         });
   }
@@ -144,7 +144,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(null) {
           @Override
           public void doAssert() {
-            org.testng.Assert.fail();
+            Assert.fail();
           }
         });
   }
@@ -154,7 +154,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<T>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -164,7 +164,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<T>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -174,7 +174,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<String>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -184,7 +184,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<String>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -195,7 +195,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Double>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, delta, message);
+            Assert.assertEquals(actual, expected, delta, message);
           }
         });
   }
@@ -205,7 +205,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Double>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, delta);
+            Assert.assertEquals(actual, expected, delta);
           }
         });
   }
@@ -216,7 +216,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Float>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, delta, message);
+            Assert.assertEquals(actual, expected, delta, message);
           }
         });
   }
@@ -226,7 +226,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Float>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, delta);
+            Assert.assertEquals(actual, expected, delta);
           }
         });
   }
@@ -236,7 +236,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Long>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -246,7 +246,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Long>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -256,7 +256,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Boolean>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -266,7 +266,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Boolean>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -276,7 +276,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Byte>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -286,7 +286,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Byte>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -296,7 +296,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Character>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -306,7 +306,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Character>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -316,7 +316,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Short>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -326,7 +326,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Short>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -336,7 +336,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Integer>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -346,7 +346,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Integer>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -356,7 +356,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(object, null) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotNull(object);
+            Assert.assertNotNull(object);
           }
         });
   }
@@ -366,7 +366,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(object, null, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotNull(object, message);
+            Assert.assertNotNull(object, message);
           }
         });
   }
@@ -376,7 +376,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(object, null) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNull(object);
+            Assert.assertNull(object);
           }
         });
   }
@@ -386,7 +386,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(object, null, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNull(object, message);
+            Assert.assertNull(object, message);
           }
         });
   }
@@ -396,7 +396,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertSame(actual, expected, message);
+            Assert.assertSame(actual, expected, message);
           }
         });
   }
@@ -406,7 +406,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertSame(actual, expected);
+            Assert.assertSame(actual, expected);
           }
         });
   }
@@ -416,7 +416,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotSame(actual, expected, message);
+            Assert.assertNotSame(actual, expected, message);
           }
         });
   }
@@ -426,7 +426,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotSame(actual, expected);
+            Assert.assertNotSame(actual, expected);
           }
         });
   }
@@ -436,7 +436,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Collection<?>>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -447,7 +447,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Collection<?>>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -457,7 +457,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object[]>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -468,7 +468,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object[]>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEqualsNoOrder(actual, expected, message);
+            Assert.assertEqualsNoOrder(actual, expected, message);
           }
         });
   }
@@ -478,7 +478,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object[]>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -488,7 +488,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object[]>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEqualsNoOrder(actual, expected);
+            Assert.assertEqualsNoOrder(actual, expected);
           }
         });
   }
@@ -498,7 +498,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<byte[]>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -508,7 +508,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<byte[]>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -518,7 +518,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Set<?>>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -528,7 +528,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Set<?>>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected, message);
+            Assert.assertEquals(actual, expected, message);
           }
         });
   }
@@ -538,7 +538,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Map<?, ?>>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertEquals(actual, expected);
+            Assert.assertEquals(actual, expected);
           }
         });
   }
@@ -548,7 +548,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, message);
+            Assert.assertNotEquals(actual, expected, message);
           }
         });
   }
@@ -558,7 +558,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Object>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected);
+            Assert.assertNotEquals(actual, expected);
           }
         });
   }
@@ -568,7 +568,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<String>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, message);
+            Assert.assertNotEquals(actual, expected, message);
           }
         });
   }
@@ -578,7 +578,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<String>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected);
+            Assert.assertNotEquals(actual, expected);
           }
         });
   }
@@ -588,7 +588,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Long>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, message);
+            Assert.assertNotEquals(actual, expected, message);
           }
         });
   }
@@ -598,7 +598,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Long>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected);
+            Assert.assertNotEquals(actual, expected);
           }
         });
   }
@@ -608,7 +608,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Boolean>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, message);
+            Assert.assertNotEquals(actual, expected, message);
           }
         });
   }
@@ -618,7 +618,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Boolean>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected);
+            Assert.assertNotEquals(actual, expected);
           }
         });
   }
@@ -628,7 +628,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Byte>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, message);
+            Assert.assertNotEquals(actual, expected, message);
           }
         });
   }
@@ -638,7 +638,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Byte>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected);
+            Assert.assertNotEquals(actual, expected);
           }
         });
   }
@@ -648,7 +648,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Character>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, message);
+            Assert.assertNotEquals(actual, expected, message);
           }
         });
   }
@@ -658,7 +658,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Character>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected);
+            Assert.assertNotEquals(actual, expected);
           }
         });
   }
@@ -668,7 +668,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Short>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, message);
+            Assert.assertNotEquals(actual, expected, message);
           }
         });
   }
@@ -678,7 +678,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Short>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected);
+            Assert.assertNotEquals(actual, expected);
           }
         });
   }
@@ -688,7 +688,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Integer>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, message);
+            Assert.assertNotEquals(actual, expected, message);
           }
         });
   }
@@ -698,7 +698,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Integer>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected);
+            Assert.assertNotEquals(actual, expected);
           }
         });
   }
@@ -709,7 +709,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Float>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, delta, message);
+            Assert.assertNotEquals(actual, expected, delta, message);
           }
         });
   }
@@ -719,7 +719,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Float>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, delta);
+            Assert.assertNotEquals(actual, expected, delta);
           }
         });
   }
@@ -730,7 +730,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Double>(actual, expected, message) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, delta, message);
+            Assert.assertNotEquals(actual, expected, delta, message);
           }
         });
   }
@@ -740,7 +740,7 @@ public class Assertion implements IAssertLifecycle {
         new SimpleAssert<Double>(actual, expected) {
           @Override
           public void doAssert() {
-            org.testng.Assert.assertNotEquals(actual, expected, delta);
+            Assert.assertNotEquals(actual, expected, delta);
           }
         });
   }

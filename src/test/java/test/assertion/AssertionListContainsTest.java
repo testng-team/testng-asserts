@@ -2,8 +2,8 @@ package test.assertion;
 
 import com.google.common.base.Objects;
 import java.util.List;
-import org.testng.Assert;
 import org.testng.annotations.Test;
+import org.testng.asserts.Assert;
 
 public class AssertionListContainsTest {
 
