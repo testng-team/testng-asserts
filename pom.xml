@@ -69,7 +69,7 @@
         <!--
           AssertJ is the main runtime dependency: org.testng.asserts.Assert delegates the
           behaviour-identical assertions (assertNull/NotNull/Same/NotSame, assertThrows) to it,
-          and org.testng.asserts.SoftAssert is backed by AssertJ's SoftAssertions.
+          and org.testng.asserts.SoftAssert collects and reports its failures with AssertJ.
           opentest4j is required at runtime so AssertJ aggregates soft-assertion failures as an
           AssertJMultipleFailuresError, which keeps each failure (and its root cause) as a
           suppressed exception. AssertJ only declares it as "provided", so we promote it here.

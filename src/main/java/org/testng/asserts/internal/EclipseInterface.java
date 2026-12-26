@@ -1,8 +1,10 @@
 package org.testng.asserts.internal;
 
 /**
- * Symbols in this class are used by the Eclipse plug-in, do not modify them without updating the
- * plug-in as well.
+ * The texts around the values in the failure messages.
+ *
+ * <p>The Eclipse plug-in does not use this class, but it parses the messages with its own regular
+ * expressions. Do not change these texts without a change in the plug-in too.
  *
  * @since Aug 25, 2012
  */

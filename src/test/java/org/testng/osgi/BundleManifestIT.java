@@ -89,10 +89,22 @@ public class BundleManifestIT {
     Assert.assertEquals(exported, new TreeSet<>(exports.keyList()));
   }
 
+  /** Reflection must not reach the internal package either. */
+  @Test
+  public void theModuleOpensNothing() {
+    Assert.assertFalse(descriptor().isOpen());
+    Assert.assertEquals(descriptor().opens(), Set.of());
+  }
+
   @Test
   public void theModuleRequiresOnlyAssertjAndOpentest4j() {
     Set<String> required = new TreeSet<>();
-    descriptor().requires().forEach(requires -> required.add(requires.name()));
+    for (ModuleDescriptor.Requires requires : descriptor().requires()) {
+      required.add(requires.name());
+      Assert.assertFalse(
+          requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.TRANSITIVE),
+          "no public signature needs it: " + requires);
+    }
     Assert.assertEquals(required, Set.of("java.base", "org.assertj.core", "org.opentest4j"));
   }
 
@@ -147,6 +159,7 @@ public class BundleManifestIT {
   public void importsOnlyAssertjAndOpentest4j() {
     Parameters imports = OSGiHeader.parseHeader(attributes.getValue("Import-Package"));
     Assert.assertEqualsNoOrder(
-        imports.keyList().toArray(), new Object[] {"org.assertj.core.api", "org.opentest4j"});
+        imports.keyList().toArray(),
+        new Object[] {"org.assertj.core.api", "org.assertj.core.error", "org.opentest4j"});
   }
 }
