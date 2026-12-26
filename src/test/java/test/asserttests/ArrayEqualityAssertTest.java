@@ -1,9 +1,9 @@
 package test.asserttests;
 
-import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertEqualsDeep;
-import static org.testng.Assert.assertNotEquals;
-import static org.testng.Assert.assertNotEqualsDeep;
+import static org.testng.asserts.Assert.assertEquals;
+import static org.testng.asserts.Assert.assertEqualsDeep;
+import static org.testng.asserts.Assert.assertNotEquals;
+import static org.testng.asserts.Assert.assertNotEqualsDeep;
 
 import java.util.ArrayList;
 import java.util.Collections;

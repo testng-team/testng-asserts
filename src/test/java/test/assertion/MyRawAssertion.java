@@ -2,7 +2,7 @@ package test.assertion;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.testng.Assert;
+import org.testng.asserts.Assert;
 import org.testng.asserts.Assertion;
 import org.testng.asserts.IAssert;
 

@@ -1,7 +1,7 @@
 package org.testng.internal.junit;
 
 import java.lang.reflect.Array;
-import org.testng.AssertJUnit;
+import org.testng.asserts.AssertJUnit;
 
 /**
  * Defines criteria for finding two items "equal enough". Concrete subclasses may demand exact

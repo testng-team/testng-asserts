@@ -1,11 +1,11 @@
-package org.testng;
+package org.testng.asserts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.testng.internal.EclipseInterface.ASSERT_EQUAL_LEFT;
-import static org.testng.internal.EclipseInterface.ASSERT_MIDDLE;
-import static org.testng.internal.EclipseInterface.ASSERT_RIGHT;
-import static org.testng.internal.EclipseInterface.ASSERT_UNEQUAL_LEFT;
+import static org.testng.asserts.internal.EclipseInterface.ASSERT_EQUAL_LEFT;
+import static org.testng.asserts.internal.EclipseInterface.ASSERT_MIDDLE;
+import static org.testng.asserts.internal.EclipseInterface.ASSERT_RIGHT;
+import static org.testng.asserts.internal.EclipseInterface.ASSERT_UNEQUAL_LEFT;
 
 import java.lang.reflect.Array;
 import java.util.ArrayList;

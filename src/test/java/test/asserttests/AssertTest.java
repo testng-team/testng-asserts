@@ -1,13 +1,13 @@
 package test.asserttests;
 
-import static org.testng.Assert.*;
+import static org.testng.asserts.Assert.*;
 
 import java.io.IOException;
 import java.util.*;
-import org.testng.Assert;
-import org.testng.Assert.ThrowingRunnable;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+import org.testng.asserts.Assert;
+import org.testng.asserts.Assert.ThrowingRunnable;
 import org.testng.collections.Sets;
 
 public class AssertTest {

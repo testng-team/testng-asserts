@@ -1,7 +1,8 @@
-package org.testng;
+package org.testng.asserts;
 
 import com.google.common.collect.ImmutableMap;
 import java.util.*;
+import org.testng.SkipException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import org.testng.collections.Lists;

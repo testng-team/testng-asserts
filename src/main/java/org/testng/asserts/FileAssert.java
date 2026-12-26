@@ -1,4 +1,4 @@
-package org.testng;
+package org.testng.asserts;
 
 import java.io.File;
 import java.io.IOException;

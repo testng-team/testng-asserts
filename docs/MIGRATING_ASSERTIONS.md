@@ -13,6 +13,9 @@ This is part of a longer plan:
 `org.testng.Assert` now lives in the standalone `org.testng:testng-asserts` artifact, separate from
 the main `org.testng:testng` jar. Migrating now keeps your test suite working across that transition.
 
+Since testng-asserts 2.0, the class is `org.testng.asserts.Assert`. The OpenRewrite recipe below looks
+for the name `org.testng.Assert`, so run it before you change your imports.
+
 ## What replaces `org.testng.Assert`?
 
 [AssertJ](https://assertj.github.io/doc/). Its fluent API covers everything `org.testng.Assert`
@@ -150,9 +153,8 @@ the standalone artifact, which brings AssertJ transitively:
 </dependency>
 ```
 
-> **OSGi:** `testng-asserts` currently ships as a plain JAR, not an OSGi bundle. `org.testng.Assert`
-> and `org.testng.FileAssert` share the `org.testng` package with the core classes exported by the
-> `testng` bundle, so giving `testng-asserts` its own bundle would create a split package. Proper
-> OSGi support is tracked as a follow-up
-> ([testng#3197](https://github.com/testng-team/testng/issues/3197)); OSGi users should prefer
-> migrating to AssertJ.
+Version 1.0.1 keeps the name `org.testng.Assert` and works with TestNG 8.0 on the class path. Version
+2.0 has the name `org.testng.asserts.Assert`, and also works on the module path.
+
+> **OSGi:** the jar is the bundle `org.testng.asserts`. Since 2.0 it shares no package with the
+> `testng` bundle.

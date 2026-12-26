@@ -7,21 +7,21 @@ import aQute.bnd.version.Version;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
+import org.testng.asserts.Assert;
 
 /**
- * Pins the OSGi headers of the packaged jar that let a TestNG 7.12.0 consumer keep its manifest
- * (testng#3643).
+ * Pins the manifest headers of the packaged jar (testng#3643, testng#3456).
  *
- * <p>{@code org.testng} and {@code org.testng.internal} are split with the TestNG bundle. Their
- * exports here must carry the mandatory {@code split} attribute, or a plain {@code Import-Package:
- * org.testng} could wire to this half alone and lose every non-assertion class. The TestNG bundle
- * aggregates both halves through {@code Require-Bundle: org.testng.asserts}, so the symbolic name
- * is part of the contract too.
+ * <p>The TestNG bundle has the packages {@code org.testng} and {@code org.testng.internal}. This jar
+ * must not have them: Java does not let two modules share a package. The TestNG bundle finds this
+ * one by its symbolic name, so the name is part of the contract too.
  *
  * <p>Runs in {@code verify}, against the jar that {@code package} wrote, since that manifest is
  * the one that ships.
@@ -73,7 +73,7 @@ public class BundleManifestIT {
     Assert.assertEqualsNoOrder(
         exports.keyList().toArray(),
         new Object[] {
-          "org.testng", "org.testng.internal", "org.testng.asserts", "org.testng.internal.junit"
+          "org.testng.asserts", "org.testng.asserts.internal", "org.testng.internal.junit"
         });
   }
 
@@ -90,20 +90,30 @@ public class BundleManifestIT {
     }
   }
 
+  /** A class left in a package of the TestNG jar breaks every named module that uses both. */
   @Test
-  public void splitPackagesAreExportedWithAMandatoryAttribute() {
-    Parameters exports = OSGiHeader.parseHeader(attributes.getValue("Export-Package"));
-    for (String pkg : new String[] {"org.testng", "org.testng.internal"}) {
-      Attrs attrs = exports.get(pkg);
-      Assert.assertEquals(attrs.get("split"), "asserts", pkg + ": " + attrs);
-      Assert.assertEquals(attrs.get("mandatory:"), "split", pkg + ": " + attrs);
+  public void noClassIsInAPackageOfTheTestngJar() throws IOException {
+    Set<String> packages = new TreeSet<>();
+    try (JarFile file = new JarFile(System.getProperty("bundle.jar"))) {
+      file.stream()
+          .map(JarEntry::getName)
+          .filter(name -> name.endsWith(".class"))
+          .forEach(name -> packages.add(name.substring(0, name.lastIndexOf('/')).replace('/', '.')));
     }
+    Assert.assertEquals(
+        packages,
+        Set.of("org.testng.asserts", "org.testng.asserts.internal", "org.testng.internal.junit"));
   }
 
   @Test
-  public void ownedPackagesAreExportedWithoutMandatoryAttribute() {
+  public void automaticModuleNameIsStable() {
+    Assert.assertEquals(attributes.getValue("Automatic-Module-Name"), "org.testng.asserts");
+  }
+
+  @Test
+  public void packagesAreExportedWithoutMandatoryAttribute() {
     Parameters exports = OSGiHeader.parseHeader(attributes.getValue("Export-Package"));
-    for (String pkg : new String[] {"org.testng.asserts", "org.testng.internal.junit"}) {
+    for (String pkg : exports.keyList()) {
       Attrs attrs = exports.get(pkg);
       Assert.assertNull(attrs.get("mandatory:"), pkg + ": " + attrs);
     }
