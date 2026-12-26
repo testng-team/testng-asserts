@@ -5,6 +5,8 @@ import static org.testng.asserts.Assert.assertNotEquals;
 import static org.testng.asserts.Assert.expectThrows;
 
 import java.nio.file.Path;
+import java.sql.Timestamp;
+import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import org.testng.annotations.Test;
@@ -65,6 +67,26 @@ public class IterableEqualityAssertTest {
     assertNotEquals(otherOrder, equalToAll);
     expectThrows(AssertionError.class, () -> assertEquals(equalToAll, otherOrder));
     expectThrows(AssertionError.class, () -> assertEquals(otherOrder, equalToAll));
+  }
+
+  /** A date equals the timestamp of the same instant, but that timestamp does not equal the date. */
+  @Test
+  public void elementsEqualInOneDirectionOnlyAreNotEqual() {
+    List<Date> date = List.of(new Date(0));
+    List<Date> timestamp = List.of(new Timestamp(0));
+    assertInequality(date, timestamp);
+    assertInequality(timestamp, date);
+  }
+
+  private static void assertInequality(List<Date> first, List<Date> second) {
+    Iterable<Date> firstIterable = first::iterator;
+    Iterable<Date> secondIterable = second::iterator;
+    expectThrows(AssertionError.class, () -> assertEquals(firstIterable, secondIterable));
+    assertNotEquals(firstIterable, secondIterable);
+    expectThrows(AssertionError.class, () -> assertEquals(first.iterator(), second.iterator()));
+    assertNotEquals(first.iterator(), second.iterator());
+    expectThrows(AssertionError.class, () -> assertEquals(first, second));
+    assertNotEquals(first, second);
   }
 
   @Test

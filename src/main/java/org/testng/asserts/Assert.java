@@ -2027,7 +2027,7 @@ public class Assert {
     }
 
     while (actual.hasNext() && expected.hasNext()) {
-      if (!Objects.equals(actual.next(), expected.next())) {
+      if (!areEqualImpl(actual.next(), expected.next())) {
         return "Iterators not same element order: expected: "
             + toString(expected)
             + " and actual: "

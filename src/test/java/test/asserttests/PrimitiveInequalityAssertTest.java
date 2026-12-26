@@ -1,5 +1,6 @@
 package test.asserttests;
 
+import static org.testng.asserts.Assert.assertEquals;
 import static org.testng.asserts.Assert.assertNotEquals;
 import static org.testng.asserts.Assert.expectThrows;
 
@@ -44,6 +45,60 @@ public class PrimitiveInequalityAssertTest {
   @Test(dataProvider = "equalValues")
   public void equalValuesFail(String types, ThrowingRunnable assertion) {
     expectThrows(AssertionError.class, assertion);
+  }
+
+  /** {@code ==} decides for two primitives, except for NaN, and {@code equals} for the others. */
+  @Test
+  public void zerosAreEqualOnlyAsPrimitives() {
+    Double zero = 0.0;
+    Double negativeZero = -0.0;
+    assertEquals(0.0, -0.0);
+    expectThrows(AssertionError.class, () -> assertNotEquals(0.0, -0.0));
+    assertNotEquals(zero, negativeZero);
+    expectThrows(AssertionError.class, () -> assertEquals(zero, negativeZero));
+    assertNotEquals(zero, -0.0);
+    expectThrows(AssertionError.class, () -> assertEquals(zero, -0.0));
+    assertNotEquals(0.0, negativeZero);
+    expectThrows(AssertionError.class, () -> assertEquals(0.0, negativeZero));
+
+    Float floatZero = 0.0f;
+    Float negativeFloatZero = -0.0f;
+    assertEquals(0.0f, -0.0f);
+    expectThrows(AssertionError.class, () -> assertNotEquals(0.0f, -0.0f));
+    assertNotEquals(floatZero, negativeFloatZero);
+    expectThrows(AssertionError.class, () -> assertEquals(floatZero, negativeFloatZero));
+  }
+
+  @DataProvider
+  public static Object[][] specialValues() {
+    return new Object[][] {
+      {Double.NaN}, {Double.POSITIVE_INFINITY}, {Double.NEGATIVE_INFINITY},
+    };
+  }
+
+  @Test(dataProvider = "specialValues")
+  public void aSpecialValueEqualsItself(double value) {
+    Double boxed = value;
+    float floatValue = (float) value;
+    Float boxedFloat = floatValue;
+    assertEquals(value, value);
+    expectThrows(AssertionError.class, () -> assertNotEquals(value, value));
+    assertEquals(boxed, value);
+    expectThrows(AssertionError.class, () -> assertNotEquals(boxed, value));
+    assertEquals(boxed, boxed);
+    expectThrows(AssertionError.class, () -> assertNotEquals(boxed, boxed));
+    assertEquals(floatValue, floatValue);
+    expectThrows(AssertionError.class, () -> assertNotEquals(floatValue, floatValue));
+    assertEquals(boxedFloat, boxedFloat);
+    expectThrows(AssertionError.class, () -> assertNotEquals(boxedFloat, boxedFloat));
+    assertNotEquals(value, 1.0);
+    assertNotEquals(boxed, 1.0);
+  }
+
+  @Test
+  public void oppositeInfinitiesDiffer() {
+    assertNotEquals(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY);
+    assertNotEquals(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY);
   }
 
   @Test

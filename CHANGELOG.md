@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [#17](https://github.com/testng-team/testng-asserts/issues/17)).
 - `Assert.assertNotEquals(Iterable, Iterable)` is new, and is the inverse of `assertEquals`.
   `assertNotEquals(Iterator, Iterator)` no longer fails when one iterator has more elements.
+  For iterables, iterators and collections, two elements are equal only if each one equals the
+  other, as in `assertEquals`: a `Date` and the `Timestamp` of the same instant are not.
 - `Assert.assertNotEquals(Collection, Collection)` is now the exact inverse of
   `assertEquals(Collection, Collection)`: it compares by size and element order instead of relying
   on the collections' `equals()`, so a `List` and a `Set` with the same ordered content are no
