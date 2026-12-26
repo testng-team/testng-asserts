@@ -1,4 +1,4 @@
-package org.testng.internal.junit;
+package org.testng.asserts.internal;
 
 import java.util.ArrayList;
 import java.util.List;

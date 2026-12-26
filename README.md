@@ -29,17 +29,12 @@ scope** only (to run the assertion tests via the TestNG runner).
 
 ## OSGi and the module path
 
-The jar is the OSGi bundle `org.testng.asserts` and the automatic module `org.testng.asserts`. It
+The jar is the OSGi bundle `org.testng.asserts` and the Java module `org.testng.asserts`. It
 shares no package with `testng.jar` 8.0, so both jars work together on the module path. A module needs
 `requires org.testng.asserts`.
 
-Use only the package `org.testng.asserts`. The two other packages are internal, but stay accessible:
-
-- `org.testng.internal.junit` has `ArrayAsserts`, the superclass of the public class `AssertJUnit`.
-  Calls such as `AssertJUnit.assertArrayEquals` need it. `ArrayComparisonFailure`, which these
-  assertions throw, is there too.
-- `org.testng.asserts.internal` has `EclipseInterface`, the texts that the Eclipse plug-in reads in
-  the failure messages.
+The bundle and the module export one package, `org.testng.asserts`. The other package,
+`org.testng.asserts.internal`, is closed.
 
 ## Migration
 
@@ -47,14 +42,17 @@ Use only the package `org.testng.asserts`. The two other packages are internal, 
 
 Version 2.0 is made for TestNG 8.0. These classes have a new package:
 
-| 1.x                                    | 2.0                                            |
-| -------------------------------------- | ---------------------------------------------- |
-| `org.testng.Assert`                    | `org.testng.asserts.Assert`                    |
-| `org.testng.AssertJUnit`               | `org.testng.asserts.AssertJUnit`               |
-| `org.testng.FileAssert`                | `org.testng.asserts.FileAssert`                |
-| `org.testng.internal.EclipseInterface` | `org.testng.asserts.internal.EclipseInterface` |
+| 1.x                      | 2.0                              |
+| ------------------------ | -------------------------------- |
+| `org.testng.Assert`      | `org.testng.asserts.Assert`      |
+| `org.testng.AssertJUnit` | `org.testng.asserts.AssertJUnit` |
+| `org.testng.FileAssert`  | `org.testng.asserts.FileAssert`  |
 
 Change the imports. Neither this jar nor `testng.jar` 8.0 has a class under the old names.
+
+The internal packages have no replacement. The methods of
+`org.testng.internal.junit.ArrayAsserts` are now in `AssertJUnit`. Instead of
+`ArrayComparisonFailure`, catch `AssertionError`, its superclass.
 
 To keep the old names with TestNG 8.0, stay on testng-asserts 1.0.1 and run the tests on the class
 path. A library compiled against `org.testng.Assert` needs 1.0.1 too. A project with a
@@ -66,7 +64,7 @@ coordinates, so a build gets only one of them, and the other code fails with
 
 | Version in the build | Code compiled against | Missing class               |
 | -------------------- | --------------------- | --------------------------- |
-| 2.0                  | 1.x                   | `org.testng.Assert`         |
+| 2.0                  | 1.x                   | `org.testng.Assert` |
 | 1.x                  | 2.0                   | `org.testng.asserts.Assert` |
 
 A dependency can bring the other version without a warning. Check it with
