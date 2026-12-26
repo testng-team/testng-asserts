@@ -1,4 +1,4 @@
-package org.testng.internal.junit;
+package org.testng.asserts.internal;
 
 import java.lang.reflect.Array;
 import org.testng.asserts.AssertJUnit;

@@ -123,10 +123,24 @@
                 <plugin>
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${compiler.version}</version>
+                    <executions>
+                        <execution>
+                            <id>default-testCompile</id>
+                            <configuration>
+                                <!-- The unit tests use TestNG 7.12.0, which shares packages with
+                                     this jar. They compile and run on the class path. The module
+                                     itself has its test in the testng8 profile. -->
+                                <useModulePath>false</useModulePath>
+                            </configuration>
+                        </execution>
+                    </executions>
                 </plugin>
                 <plugin>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${surefire.version}</version>
+                    <configuration>
+                        <useModulePath>false</useModulePath>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <artifactId>maven-jar-plugin</artifactId>
@@ -135,6 +149,9 @@
                 <plugin>
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>${surefire.version}</version>
+                    <configuration>
+                        <useModulePath>false</useModulePath>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <artifactId>maven-install-plugin</artifactId>
@@ -149,11 +166,8 @@
         <plugins>
             <!--
               OSGi metadata. The TestNG bundle finds this bundle by its symbolic name. No package here is
-              shared with the TestNG bundle, so every export is a plain one. Automatic-Module-Name is
-              safe for the same reason: Java does not let two modules share a package.
-              Two exported packages are internal. AssertJUnit extends a class of
-              org.testng.internal.junit, so its callers need that package. The Eclipse plug-in uses
-              EclipseInterface, in org.testng.asserts.internal.
+              shared with the TestNG bundle, so the export is a plain one. It is the package that
+              module-info.java exports: BundleManifestIT compares them.
               See testng-team/testng#3643 and testng-team/testng#3456.
             -->
             <plugin>
@@ -173,12 +187,9 @@
 Bundle-SymbolicName: org.testng.asserts
 Bundle-Name: TestNG Assertions
 Bundle-License: Apache-2.0
-Automatic-Module-Name: org.testng.asserts
 -exportversion: ${versionmask;===;${Bundle-Version}}
 Export-Package: \
-  org.testng.asserts;-noimport:=true;version="${-exportversion}",\
-  org.testng.asserts.internal;-noimport:=true;version="${-exportversion}",\
-  org.testng.internal.junit;-noimport:=true;version="${-exportversion}"
+  org.testng.asserts;-noimport:=true;version="${-exportversion}"
 -noextraheaders: true
 -noimportjava: true
 -removeheaders: Bundle-Developers,Bundle-SCM

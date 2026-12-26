@@ -6,6 +6,9 @@ import aQute.bnd.header.Parameters;
 import aQute.bnd.version.Version;
 import java.io.File;
 import java.io.IOException;
+import java.lang.module.ModuleDescriptor;
+import java.lang.module.ModuleFinder;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -68,13 +71,29 @@ public class BundleManifestIT {
   }
 
   @Test
-  public void exportsExactlyTheAssertionPackages() {
+  public void exportsExactlyTheAssertionPackage() {
     Parameters exports = OSGiHeader.parseHeader(attributes.getValue("Export-Package"));
     Assert.assertEqualsNoOrder(
-        exports.keyList().toArray(),
-        new Object[] {
-          "org.testng.asserts", "org.testng.asserts.internal", "org.testng.internal.junit"
-        });
+        exports.keyList().toArray(), new Object[] {"org.testng.asserts"});
+  }
+
+  /** The jar opens the same packages to a bundle and to a named module. */
+  @Test
+  public void theModuleExportsTheSamePackagesAsTheBundle() {
+    Set<String> exported = new TreeSet<>();
+    for (ModuleDescriptor.Exports export : descriptor().exports()) {
+      Assert.assertFalse(export.isQualified(), "exported to some modules only: " + export);
+      exported.add(export.source());
+    }
+    Parameters exports = OSGiHeader.parseHeader(attributes.getValue("Export-Package"));
+    Assert.assertEquals(exported, new TreeSet<>(exports.keyList()));
+  }
+
+  @Test
+  public void theModuleRequiresOnlyAssertjAndOpentest4j() {
+    Set<String> required = new TreeSet<>();
+    descriptor().requires().forEach(requires -> required.add(requires.name()));
+    Assert.assertEquals(required, Set.of("java.base", "org.assertj.core", "org.opentest4j"));
   }
 
   /** Each export carries the bundle's version, so an importer can ask for a range of them. */
@@ -97,17 +116,21 @@ public class BundleManifestIT {
     try (JarFile file = new JarFile(System.getProperty("bundle.jar"))) {
       file.stream()
           .map(JarEntry::getName)
-          .filter(name -> name.endsWith(".class"))
+          .filter(name -> name.endsWith(".class") && name.contains("/"))
           .forEach(name -> packages.add(name.substring(0, name.lastIndexOf('/')).replace('/', '.')));
     }
-    Assert.assertEquals(
-        packages,
-        Set.of("org.testng.asserts", "org.testng.asserts.internal", "org.testng.internal.junit"));
+    Assert.assertEquals(packages, Set.of("org.testng.asserts", "org.testng.asserts.internal"));
   }
 
   @Test
-  public void automaticModuleNameIsStable() {
-    Assert.assertEquals(attributes.getValue("Automatic-Module-Name"), "org.testng.asserts");
+  public void theModuleIsExplicitAndItsNameIsStable() {
+    Assert.assertFalse(descriptor().isAutomatic());
+    Assert.assertEquals(descriptor().name(), "org.testng.asserts");
+  }
+
+  private static ModuleDescriptor descriptor() {
+    Path jar = Path.of(System.getProperty("bundle.jar"));
+    return ModuleFinder.of(jar).findAll().iterator().next().descriptor();
   }
 
   @Test
