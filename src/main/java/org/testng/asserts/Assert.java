@@ -1713,6 +1713,9 @@ public class Assert {
    * Asserts that two iterables return iterators with the same elements in the same order. If they
    * do not, an AssertionError is thrown.
    *
+   * <p>When neither value is a {@link Collection} and both classes define {@code equals}, such as
+   * {@link java.nio.file.Path}, that method decides, and not the elements.
+   *
    * @param actual the actual value
    * @param expected the expected value
    */
@@ -1723,6 +1726,9 @@ public class Assert {
   /**
    * Asserts that two iterables return iterators with the same elements in the same order. If they
    * do not, an AssertionError, with the given message, is thrown.
+   *
+   * <p>When neither value is a {@link Collection} and both classes define {@code equals}, such as
+   * {@link java.nio.file.Path}, that method decides, and not the elements.
    *
    * @param actual the actual value
    * @param expected the expected value
@@ -1741,10 +1747,35 @@ public class Assert {
       }
     }
 
+    if (bothDefineEquals(actual, expected)) {
+      assertEqualsImpl(actual, expected, message);
+      return;
+    }
+
     Iterator<?> actIt = actual.iterator();
     Iterator<?> expIt = expected.iterator();
 
     assertEquals(actIt, expIt, message);
+  }
+
+  /**
+   * An iterable that is not a collection can hold more than its elements, or give no meaning to
+   * their order. Its class says so when it defines {@code equals} (GITHUB-9, GITHUB-17). The
+   * collections stay compared by element, in order.
+   */
+  private static boolean bothDefineEquals(Iterable<?> actual, Iterable<?> expected) {
+    return definesEquals(actual) && definesEquals(expected);
+  }
+
+  private static boolean definesEquals(Iterable<?> value) {
+    if (value instanceof Collection) {
+      return false;
+    }
+    try {
+      return value.getClass().getMethod("equals", Object.class).getDeclaringClass() != Object.class;
+    } catch (NoSuchMethodException e) {
+      throw new AssertionError("every class has equals(Object)", e);
+    }
   }
 
   /**
@@ -2003,6 +2034,9 @@ public class Assert {
             + toString(actual);
       }
     }
+    if (actual.hasNext() || expected.hasNext()) {
+      return "Iterators do not have the same number of elements";
+    }
     return null;
   }
 
@@ -2223,6 +2257,41 @@ public class Assert {
     }
   }
 
+  /**
+   * Asserts that two iterables are not equal, as {@link #assertEquals(Iterable, Iterable)} compares
+   * them. If they are, an AssertionError, with the given message, is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Iterable<?> actual, Iterable<?> expected, String message) {
+    boolean equal;
+    if (actual == expected) {
+      equal = true;
+    } else if (actual == null || expected == null) {
+      equal = false;
+    } else if (bothDefineEquals(actual, expected)) {
+      equal = areEqualImpl(actual, expected);
+    } else {
+      equal = getNotEqualReason(actual.iterator(), expected.iterator()) == null;
+    }
+    if (equal) {
+      failEquals(actual, expected, message);
+    }
+  }
+
+  /**
+   * Asserts that two iterables are not equal, as {@link #assertEquals(Iterable, Iterable)} compares
+   * them. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Iterable<?> actual, Iterable<?> expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
   public static void assertNotEquals(Object actual, Object expected) {
     assertNotEquals(actual, expected, null);
   }
@@ -2235,59 +2304,735 @@ public class Assert {
     assertNotEquals(actual, expected, null);
   }
 
-  static void assertNotEquals(String actual, String expected, String message) {
+  public static void assertNotEquals(String actual, String expected, String message) {
     assertNotEquals((Object) actual, (Object) expected, message);
   }
 
-  static void assertNotEquals(String actual, String expectec) {
-    assertNotEquals(actual, expectec, null);
-  }
-
-  static void assertNotEquals(long actual, long expected, String message) {
-    assertNotEquals(Long.valueOf(actual), Long.valueOf(expected), message);
-  }
-
-  static void assertNotEquals(long actual, long expected) {
+  public static void assertNotEquals(String actual, String expected) {
     assertNotEquals(actual, expected, null);
   }
 
-  static void assertNotEquals(boolean actual, boolean expected, String message) {
-    assertNotEquals(Boolean.valueOf(actual), Boolean.valueOf(expected), message);
+  // The overloads below are the ones of assertEquals. The primitive ones let the compiler convert
+  // both values to one type: without them, 0L and 0 are a Long and an Integer, which are never
+  // equal (GITHUB-13). The other ones keep a mix of primitive and wrapper from being ambiguous.
+
+  /**
+   * Asserts that two doubles are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(double actual, double expected, String message) {
+    if (actual == expected || (Double.isNaN(actual) && Double.isNaN(expected))) {
+      failEquals(actual, expected, message);
+    }
   }
 
-  static void assertNotEquals(boolean actual, boolean expected) {
+  /**
+   * Asserts that two doubles are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(double actual, double expected) {
     assertNotEquals(actual, expected, null);
   }
 
-  static void assertNotEquals(byte actual, byte expected, String message) {
-    assertNotEquals(Byte.valueOf(actual), Byte.valueOf(expected), message);
+  /**
+   * Asserts that two doubles are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Double actual, double expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
   }
 
-  static void assertNotEquals(byte actual, byte expected) {
+  /**
+   * Asserts that two doubles are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Double actual, double expected) {
     assertNotEquals(actual, expected, null);
   }
 
-  static void assertNotEquals(char actual, char expected, String message) {
-    assertNotEquals(Character.valueOf(actual), Character.valueOf(expected), message);
+  /**
+   * Asserts that two doubles are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(double actual, Double expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
   }
 
-  static void assertNotEquals(char actual, char expected) {
+  /**
+   * Asserts that two doubles are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(double actual, Double expected) {
     assertNotEquals(actual, expected, null);
   }
 
-  static void assertNotEquals(short actual, short expected, String message) {
-    assertNotEquals(Short.valueOf(actual), Short.valueOf(expected), message);
+  /**
+   * Asserts that two doubles are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Double actual, Double expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
   }
 
-  static void assertNotEquals(short actual, short expected) {
+  /**
+   * Asserts that two doubles are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Double actual, Double expected) {
     assertNotEquals(actual, expected, null);
   }
 
-  static void assertNotEquals(int actual, int expected, String message) {
-    assertNotEquals(Integer.valueOf(actual), Integer.valueOf(expected), message);
+  /**
+   * Asserts that two floats are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(float actual, float expected, String message) {
+    if (actual == expected || (Float.isNaN(actual) && Float.isNaN(expected))) {
+      failEquals(actual, expected, message);
+    }
   }
 
-  static void assertNotEquals(int actual, int expected) {
+  /**
+   * Asserts that two floats are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(float actual, float expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two floats are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Float actual, float expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two floats are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Float actual, float expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two floats are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(float actual, Float expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two floats are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(float actual, Float expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two floats are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Float actual, Float expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two floats are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Float actual, Float expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two longs are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(long actual, long expected, String message) {
+    if (actual == expected) {
+      failEquals(actual, expected, message);
+    }
+  }
+
+  /**
+   * Asserts that two longs are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(long actual, long expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two longs are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Long actual, long expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two longs are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Long actual, long expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two longs are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(long actual, Long expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two longs are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(long actual, Long expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two longs are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Long actual, Long expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two longs are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Long actual, Long expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two booleans are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(boolean actual, boolean expected, String message) {
+    if (actual == expected) {
+      failEquals(actual, expected, message);
+    }
+  }
+
+  /**
+   * Asserts that two booleans are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(boolean actual, boolean expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two booleans are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Boolean actual, boolean expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two booleans are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Boolean actual, boolean expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two booleans are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(boolean actual, Boolean expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two booleans are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(boolean actual, Boolean expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two booleans are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Boolean actual, Boolean expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two booleans are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Boolean actual, Boolean expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two bytes are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(byte actual, byte expected, String message) {
+    if (actual == expected) {
+      failEquals(actual, expected, message);
+    }
+  }
+
+  /**
+   * Asserts that two bytes are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(byte actual, byte expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two bytes are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Byte actual, byte expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two bytes are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Byte actual, byte expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two bytes are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(byte actual, Byte expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two bytes are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(byte actual, Byte expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two bytes are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Byte actual, Byte expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two bytes are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Byte actual, Byte expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two chars are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(char actual, char expected, String message) {
+    if (actual == expected) {
+      failEquals(actual, expected, message);
+    }
+  }
+
+  /**
+   * Asserts that two chars are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(char actual, char expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two chars are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Character actual, char expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two chars are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Character actual, char expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two chars are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(char actual, Character expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two chars are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(char actual, Character expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two chars are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Character actual, Character expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two chars are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Character actual, Character expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two shorts are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(short actual, short expected, String message) {
+    if (actual == expected) {
+      failEquals(actual, expected, message);
+    }
+  }
+
+  /**
+   * Asserts that two shorts are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(short actual, short expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two shorts are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Short actual, short expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two shorts are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Short actual, short expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two shorts are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(short actual, Short expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two shorts are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(short actual, Short expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two shorts are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Short actual, Short expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two shorts are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Short actual, Short expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two integers are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(int actual, int expected, String message) {
+    if (actual == expected) {
+      failEquals(actual, expected, message);
+    }
+  }
+
+  /**
+   * Asserts that two integers are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(int actual, int expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two integers are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Integer actual, int expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two integers are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Integer actual, int expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two integers are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(int actual, Integer expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two integers are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(int actual, Integer expected) {
+    assertNotEquals(actual, expected, null);
+  }
+
+  /**
+   * Asserts that two integers are not equal. If they are, an AssertionError, with the given message, is
+   * thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   * @param message the assertion error message
+   */
+  public static void assertNotEquals(Integer actual, Integer expected, String message) {
+    assertNotEquals((Object) actual, (Object) expected, message);
+  }
+
+  /**
+   * Asserts that two integers are not equal. If they are, an AssertionError is thrown.
+   *
+   * @param actual the actual value
+   * @param expected the expected value
+   */
+  public static void assertNotEquals(Integer actual, Integer expected) {
     assertNotEquals(actual, expected, null);
   }
 

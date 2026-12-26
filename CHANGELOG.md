@@ -55,6 +55,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Assert.assertNotEquals(0L, 0)` now fails. The compiler turned the values into a `Long` and an
+  `Integer`, which are never equal, so the assertion always passed. `assertNotEquals` now has the same
+  overloads as `assertEquals` for primitives and their wrappers. A mix that `assertEquals` refuses,
+  such as an `Integer` variable and a `long`, no longer compiles: convert one of the values
+  ([#13](https://github.com/testng-team/testng-asserts/issues/13)).
+- **Behavior change:** `Assert.assertEquals(Iterable, Iterable)` now calls `equals` when both classes
+  define it and neither value is a `Collection`. It used to compare only the elements, in order: the
+  paths `/a/b` and `a/b` were equal, and two JSON objects with their fields in another order were not.
+  Collections, and iterables without an `equals` of their own, are still compared by element
+  ([#9](https://github.com/testng-team/testng-asserts/issues/9),
+  [#17](https://github.com/testng-team/testng-asserts/issues/17)).
+- `Assert.assertNotEquals(Iterable, Iterable)` is new, and is the inverse of `assertEquals`.
+  `assertNotEquals(Iterator, Iterator)` no longer fails when one iterator has more elements.
 - `Assert.assertNotEquals(Collection, Collection)` is now the exact inverse of
   `assertEquals(Collection, Collection)`: it compares by size and element order instead of relying
   on the collections' `equals()`, so a `List` and a `Set` with the same ordered content are no
