@@ -98,7 +98,7 @@
             <!-- Parses the OSGi headers in BundleManifestIT -->
             <groupId>biz.aQute.bnd</groupId>
             <artifactId>biz.aQute.bndlib</artifactId>
-            <version>6.4.0</version>
+            <version>6.4.1</version>
             <scope>test</scope>
         </dependency>
         <dependency>
