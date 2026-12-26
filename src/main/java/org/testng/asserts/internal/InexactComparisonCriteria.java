@@ -1,4 +1,4 @@
-package org.testng.internal.junit;
+package org.testng.asserts.internal;
 
 import org.testng.asserts.AssertJUnit;
 

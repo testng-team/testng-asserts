@@ -12,8 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OSGi metadata: the jar is the bundle `org.testng.asserts`, as in 1.0.1. Unlike 1.0.1, the bundle
   also imports `org.opentest4j`, which `SoftAssert` now needs, and no export carries the attribute
   `split=asserts`: the bundle shares no package with the TestNG bundle.
-- `Automatic-Module-Name: org.testng.asserts`. A `module-info.java` that named the module
-  `testng.asserts`, from the file name, has to change it.
+- A `module-info.java`: the jar is the explicit module `org.testng.asserts`, and `jlink` accepts it.
+  No assertion needs Byte Buddy, which AssertJ declares as an optional module.
+  A project that named the module `testng.asserts`, from the file name, has to change it
+  ([#62](https://github.com/testng-team/testng-asserts/issues/62)).
 - `Assert.assertNotEquals(float[], float[], delta)` and
   `Assert.assertNotEquals(double[], double[], delta)` overloads (with and without a message),
   the missing counterparts of the existing `assertEquals(...delta)` array assertions
@@ -26,10 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `org.testng.Assert` is now `org.testng.asserts.Assert`.
   - `org.testng.AssertJUnit` is now `org.testng.asserts.AssertJUnit`.
   - `org.testng.FileAssert` is now `org.testng.asserts.FileAssert`.
-  - `org.testng.internal.EclipseInterface` is now `org.testng.asserts.internal.EclipseInterface`.
 
   Neither this jar nor `testng.jar` 8.0 keeps a class under the old names. Code that needs them,
   such as a library compiled against 1.x, can stay on 1.0.1 and run on the class path.
+- **Breaking:** the bundle and the module export only `org.testng.asserts`
+  ([#62](https://github.com/testng-team/testng-asserts/issues/62)):
+  - `org.testng.internal.junit` is gone. `AssertJUnit` now has the methods of its superclass
+    `ArrayAsserts`, so calls such as `AssertJUnit.assertArrayEquals` do not change. They still throw
+    `ArrayComparisonFailure`, which is now internal: catch its superclass `AssertionError`.
+  - `org.testng.internal.EclipseInterface` is now internal too. The failure messages keep its texts.
 - The build, CI and release workflow changes of 1.0.1 (packaged-jar checks in `verify`, TestNG
   pinned to 7.12.0 in test scope, release checks and atomic push). The JDK 11 requirement and the
   byte comparison with 1.0.0 stay on 1.0.x.
@@ -46,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Assert.assertEquals(String, String, String)` now delegates to AssertJ, producing a readable
   character-level diff on mismatch. The failure message format changes accordingly
   ([#18](https://github.com/testng-team/testng-asserts/issues/18)).
-- `SoftAssert` is now backed by AssertJ's `SoftAssertions`: collected failures are aggregated with
+- `SoftAssert` is now backed by AssertJ: collected failures are aggregated with
   AssertJ's native "Multiple Failures" report instead of the previous
   `"The following asserts failed:"` format. A custom `assertAll(String)` message is kept as a
   prefix, and each individual failure (with its root cause) is attached as a suppressed exception.
