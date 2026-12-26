@@ -80,13 +80,12 @@ public class SoftAssertTest {
 
   @Test(description = "GITHUB-1778", dataProvider = "dp")
   public void testRootCauseInSoftFail(Exception hiddenExc) {
-    try {
-      SoftAssert s = new SoftAssert();
-      s.fail("soft assert with missing root cause", hiddenExc);
-      s.assertAll();
-    } catch (AssertionError soft) {
-      assertThrowableContainsText(soft, hiddenMsg);
-    }
+    SoftAssert s = new SoftAssert();
+    s.fail("soft assert with missing root cause", hiddenExc);
+    AssertionError soft = Assert.expectThrows(AssertionError.class, s::assertAll);
+    Assert.assertEquals(soft.getSuppressed().length, 1);
+    Assert.assertSame(soft.getSuppressed()[0].getCause(), hiddenExc);
+    assertThrowableContainsText(soft, hiddenMsg);
   }
 
   @DataProvider(name = "dp")
