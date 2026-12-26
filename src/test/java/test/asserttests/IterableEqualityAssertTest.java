@@ -53,6 +53,27 @@ public class IterableEqualityAssertTest {
     expectThrows(AssertionError.class, () -> assertEquals(new UnorderedPair(2, 1), list));
   }
 
+  /** The result must not depend on which of the two values is the actual one. */
+  @Test
+  public void equalsDefinedByOnlyOneIterableIsNotUsed() {
+    Iterable<Integer> equalToAll = new EqualToAll(1, 2);
+    Iterable<Integer> sameElements = () -> List.of(1, 2).iterator();
+    Iterable<Integer> otherOrder = () -> List.of(2, 1).iterator();
+    assertEquals(equalToAll, sameElements);
+    assertEquals(sameElements, equalToAll);
+    assertNotEquals(equalToAll, otherOrder);
+    assertNotEquals(otherOrder, equalToAll);
+    expectThrows(AssertionError.class, () -> assertEquals(equalToAll, otherOrder));
+    expectThrows(AssertionError.class, () -> assertEquals(otherOrder, equalToAll));
+  }
+
+  @Test
+  public void iteratorsWithTheSameElementsAreEqual() {
+    expectThrows(
+        AssertionError.class,
+        () -> assertNotEquals(List.of(1, 2).iterator(), List.of(1, 2).iterator()));
+  }
+
   @Test
   public void iteratorsOfDifferentLengthsAreNotEqual() {
     assertNotEquals(List.of(1).iterator(), List.of(1, 2).iterator());
@@ -64,6 +85,29 @@ public class IterableEqualityAssertTest {
     Iterable<Integer> none = null;
     assertNotEquals(none, new UnorderedPair(1, 2));
     expectThrows(AssertionError.class, () -> assertNotEquals(none, none));
+  }
+
+  private static final class EqualToAll implements Iterable<Integer> {
+    private final List<Integer> elements;
+
+    private EqualToAll(Integer... elements) {
+      this.elements = List.of(elements);
+    }
+
+    @Override
+    public Iterator<Integer> iterator() {
+      return elements.iterator();
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof Iterable;
+    }
+
+    @Override
+    public int hashCode() {
+      return 0;
+    }
   }
 
   private static final class UnorderedPair implements Iterable<Integer> {
