@@ -91,7 +91,7 @@
             <artifactId>testng</artifactId>
             <!-- Pinned: a range would let a new TestNG release change the build without any change
                  here, and TestNG itself depends on this artifact. -->
-            <version>7.12.0</version>
+            <version>7.13.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
